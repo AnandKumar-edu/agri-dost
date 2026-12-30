@@ -23,11 +23,14 @@ hain. Kisan ko chahiye: apni bhasha me, chhota, seedha jawab.
 ## Adaption ka use — implementation breakdown
 
 ### 1. Adaptive Data (dataset)
-`dataset/agri_qa.jsonl` instruction-format me taiyaar hai taaki ise **Adaption
-Adaptive Data** me upload karke saaf/bada kiya ja sake, aur phir **AutoScientist**
-se ek chhota agriculture-specific model fine-tune kiya ja sake.
-*Status: dataset prepared for Adaption Adaptive Data; upload pending account
-activation.*
+Dataset ko **Adaption Adaptive Data** me "Agri Dost Hindi Q&A" naam se upload
+kiya gaya aur wahan expand kiya gaya: 60 rows se **300 rows** (240 naye similar
+rows generated), Quality/Gain **+44.0%**, grade C → B, quality score 5.0 → 7.2.
+Adapted dataset download karke `dataset/agri_qa_adapted_300.jsonl` me rakha hai
+(original `dataset/agri_qa.jsonl` alag, bina overwrite kiye). Isi adapted data
+par **AutoScientist** se agriculture-specific model fine-tune chal raha hai.
+*Status: uploaded to Adaption Adaptive Data and expanded (60 → 300 rows,
+verified 30 Dec 2026).* 
 
 ### 2. Adaption API (app integration)
 `app.js` me `adaptionAnswer()` function hai jo, jab `config.js` me
@@ -93,7 +96,8 @@ agri-dost/
 ├── .env.example          # env template
 ├── .gitignore            # .env aur config.js ignore
 └── dataset/
-    └── agri_qa.jsonl     # 60 Hindi/Hinglish Q&A (Adaptive Data ke liye)
+    ├── agri_qa.jsonl              # original Hindi/Hinglish Q&A
+    └── agri_qa_adapted_300.jsonl  # Adaption Adaptive Data se expanded, 300 rows
 ```
 
 ## Disclaimer
@@ -109,7 +113,7 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 - Adaption Adaptive Data: 60-row dataset uploaded as "Agri Dost Hindi Q&A", expansion launched (credits used from 1,500 balance)
 
 ## Adaption maximum-credit scale-up (30 Dec 2026)
-- Adaptive Data expansion finished: 60 -> 300 rows, Gain 44.0%
+- Adaptive Data expansion finished: 60 -> 300 rows, Gain 44.0% (grade C -> B, quality 5.0 -> 7.2); adapted dataset downloaded to `dataset/agri_qa_adapted_300.jsonl`
 - Invent Data Job A "agri_dost_hindi_qa": 5,000 Hindi Devanagari instruction rows (500 credits)
 - Invent Data Job B "agri_dost_hindi_instructions": 5,000 complementary rows — livestock, schemes (PM-KISAN/PMFBY/KCC), mandi/e-NAM, climate, machinery, organic (500 credits)
 - AutoScientist training launched on adapted dataset: Llama 3.3 70B Instruct, LoRA, 7 epochs, +49,000 augmentation datapoints (490 credits; training cost covered by free voucher)
