@@ -1,0 +1,21 @@
+/* Agri Dost animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes floatLeaf{0%{transform:translateY(-10vh) rotate(0);opacity:0}10%{opacity:.85}100%{transform:translateY(105vh) rotate(340deg);opacity:0}}
+@keyframes pulseBtn{0%,100%{box-shadow:0 0 0 0 rgba(67,160,71,.45)}50%{box-shadow:0 0 0 10px rgba(67,160,71,0)}}
+@keyframes popIn{0%{opacity:0;transform:scale(.96) translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.card{animation:fadeUp .7s ease both}
+header,.panel,.answer,.chips{animation:fadeUp .7s ease both}
+.panel:nth-of-type(2){animation-delay:.08s}.panel:nth-of-type(3){animation-delay:.16s}
+.logo{display:inline-block;animation:sway 2.6s ease-in-out infinite;transform-origin:50% 90%}
+#askBtn{animation:pulseBtn 2.4s ease-in-out infinite;transition:transform .15s}
+#askBtn:hover{transform:translateY(-2px) scale(1.01)}
+button,.chip{transition:transform .15s,background .2s}
+button:hover,.chip:hover{transform:translateY(-2px)}
+button:active,.chip:active{transform:scale(.97)}
+.answer:not([hidden]){animation:popIn .45s ease both}
+.leaf{position:fixed;top:0;font-size:20px;pointer-events:none;z-index:0;animation:floatLeaf linear infinite}
+.dots span{display:inline-block;animation:typing 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.leaf{display:none}}
