@@ -100,3 +100,10 @@ agri-dost/
 
 Ye salah samanya jaankari ke liye hai. Dawa/khad ki sahi matra ke liye hamesha
 product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
+
+## v2 features (30 Dec 2026)
+- Voice input in Hindi (Web Speech API) and speak-answer (Hindi TTS)
+- Fertilizer calculator (urea/DAP estimate by acre + crop)
+- Crop calendar for 8 crops, question history, dark mode, WhatsApp share
+- Dataset expanded locally to 80 Q&A (added vegetables, livestock, weather, PM-KISAN, crop insurance, pulses, sugarcane, cotton)
+- Adaption Adaptive Data: 60-row dataset uploaded as "Agri Dost Hindi Q&A", expansion launched (credits used from 1,500 balance)

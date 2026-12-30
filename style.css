@@ -20,3 +20,18 @@ textarea:focus{outline:none;border-color:#43a047}
 footer{margin-top:20px;font-size:13px;color:#666;line-height:1.5}
 .built{font-weight:600;color:#2e7d32}
 @media(max-width:480px){.card{padding:18px;margin:8px auto}h1{font-size:27px}}
+
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tool{flex:1;padding:11px;border:1px solid #a5d6a7;background:#f1f8e9;border-radius:10px;cursor:pointer;font-size:15px;font-weight:600;color:#1b5e20}
+.panel{margin-top:18px;border:1px solid #c8e6c9;border-radius:12px;padding:14px 16px}
+.panel h2{margin:0 0 10px;font-size:17px;color:#2e7d32}
+.panel input,.panel select{width:100%;padding:10px;border:2px solid #c8e6c9;border-radius:8px;font-size:15px;margin:4px 0 10px;background:#fff}
+.panel p{line-height:1.55}
+#historyList{margin:0;padding-left:18px;line-height:1.7;color:#444}
+body.dark{background:#121a12;color:#e8f5e9}
+body.dark .card{background:#1c2a1c;color:#e8f5e9}
+body.dark textarea,body.dark .panel input,body.dark .panel select{background:#243324;color:#e8f5e9;border-color:#3a5a3a}
+body.dark .answer{background:#243324}
+body.dark .tool{background:#243324;color:#c8e6c9}
+body.dark .chip{background:#243324;color:#e8f5e9}
+body.dark .tagline,body.dark footer,body.dark #historyList{color:#b9cdb9}
