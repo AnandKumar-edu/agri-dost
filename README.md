@@ -39,7 +39,8 @@ kiya gaya aur wahan expand kiya gaya: 60 rows se **300 rows** (240 naye similar
 rows generated), Quality/Gain **+44.0%**, grade C → B, quality score 5.0 → 7.2.
 Adapted dataset download karke `dataset/agri_qa_adapted_300.jsonl` me rakha hai
 (original `dataset/agri_qa.jsonl` alag, bina overwrite kiye). Isi adapted data
-par **AutoScientist** se agriculture-specific model fine-tune chal raha hai.
+par **AutoScientist** se agriculture-specific model fine-tune complete ho
+gaya hai (Gain 92.3%, adapted vs base win rate 92:8 — detail neeche).
 *Status: uploaded to Adaption Adaptive Data and expanded (60 → 300 rows,
 verified 30 Dec 2026).* 
 
@@ -173,7 +174,25 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 - AutoScientist training (Llama 3.3 70B) was **still running** at the
   12:05 PM IST check on 30 Dec 2026; no deploy option was visible yet.
   Credit balance: 6 credits remaining, no payment made.
-- Pending: training completion, then evaluate/deploy model and add endpoint.
+
+## AutoScientist training completed (30 Dec 2026, 9:41 PM IST check)
+- Training **finished successfully** on dataset "Agri Dost Hindi Q&A
+  (augmented)" (49,079 rows). Dashboard shows "Success" badge with
+  **AutoScientist Gain 92.3%**.
+- Trained model: `adaption_llama_3_3_70b_instru_agri_dost_hindi_q_a_cf5e0d86`
+  (Llama 3.3 70B Instruct, LoRA fine-tune on the augmented Hindi Q&A data).
+- Evaluation (Measure tab): **Adapted Model win rate 92 vs Base Model 8**.
+  Training curve to step 2,828; final train loss ~0.317, validation
+  loss ~0.889.
+- Credit balance after training: **6 credits** remaining (Free plan).
+  No payment was made; no API key is committed to this repo.
+- Deploy: Adaption dashboard par direct "Deploy" button nahi hai. Model ko
+  bahar use karne ke options hain — Hugging Face par publish, Kaggle par
+  publish, ya trained weights download karke apne infrastructure par chalana.
+  In options ke liye external account (Hugging Face/Kaggle) connect karna
+  padta hai, isliye model abhi Adaption dashboard par hi hai; web app
+  offline dataset fallback + Adaption API integration ke saath live hai:
+  https://anandkumar-edu.github.io/agri-dost/
 
 ## Demo video (30 Dec 2026)
 - Final promo video: `demo/agri-dost-final-video.mp4` — 4 Gemini-generated
