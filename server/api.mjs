@@ -34,6 +34,7 @@ const server=createServer(async(req,res)=>{
     const question=typeof parsed?.question==="string"?parsed.question.trim():"";
     if(!question||question.length>500)return respond(400,{error:"Question must contain 1–500 characters"});
     const match=lookup(question,rows,adaptedQuestions);
+    if(match.kind==="safety") return respond(200,{answer:match.answer,kind:"safety"});
     // Only the authored local answer is supplied as context. Never use unreviewed synthetic completions.
     const context=match.kind==="local"?match.answer:"No verified local answer. Ask a clarifying question or refer to local KVK.";
     if(total>=limit||daily>=dailyLimit)return respond(429,{error:"Request limit reached"});

@@ -1,0 +1,61 @@
+from playwright.sync_api import sync_playwright
+import json
+with sync_playwright() as p:
+ browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+ context=browser.new_context(viewport={"width":1440,"height":1000},accept_downloads=True)
+ page=context.new_page()
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto('http://127.0.0.1:8765/index.html')
+ page.wait_for_function("navigator.serviceWorker.controller !== null")
+ page.screenshot(path='agri-desktop.png',full_page=True)
+ assert page.locator('#connectionStatus').inner_text().find('ऑफलाइन')>=0
+ page.locator('#question').fill('गेहूं को पहला पानी कब देना चाहिए?')
+ page.locator('#askBtn').click()
+ assert '21–25' in page.locator('#answerText').inner_text()
+ assert page.locator('#sourceLink').is_visible()
+ assert page.locator('#answerKind').inner_text()=='स्रोत से जाँचा'
+ page.locator('#langBtn').click()
+ assert 'Better questions' in page.locator('h1').inner_text()
+ assert '21–25 days' in page.locator('#answerText').inner_text()
+ page.locator('#saveAnswerBtn').click()
+ assert 'wheat' in page.locator('#notesList').inner_text().lower()
+ page.locator('#noteCrop').fill('Wheat')
+ page.locator('#noteText').fill('Irrigation observed; no application performed.')
+ page.locator('#noteForm button').click()
+ assert page.locator('#notesList li').count()==2
+ with page.expect_download() as download:
+  page.locator('#exportNotes').click()
+ d=download.value
+ assert 'Field_Diary' in d.suggested_filename
+ data=json.load(open(d.path()))
+ assert len(data['notes'])==2
+ page.locator('#acreInput').fill('2');page.locator('#nInput').fill('48');page.locator('#pInput').fill('20');page.locator('#calcBtn').click()
+ assert 'Urea 174.7' in page.locator('#calcOut').inner_text(),page.locator('#calcOut').inner_text()
+ page.locator('#acreInput').fill('-2');page.locator('#calcBtn').click()
+ assert 'Acre 0 se bada' in page.locator('#calcOut').inner_text()
+ page.locator('#question').fill('How much pesticide dose to mix?');page.locator('#askBtn').click()
+ assert page.locator('#answerKind').inner_text()=='Safety limit'
+ page.locator('#question').fill('Dhan me fall armyworm');page.locator('#askBtn').click()
+ assert page.locator('#answerKind').inner_text() not in ['Source-checked','Local authored']
+ page.locator('#darkBtn').click()
+ assert page.locator('body').evaluate("e=>e.classList.contains('dark')")
+ page.screenshot(path='agri-dark.png',full_page=True)
+ context.set_offline(True)
+ page.reload()
+ page.wait_for_selector('#notesList li')
+ assert page.locator('#notesList li').count()==2
+ page.locator('#question').fill('Mitti test kyun karwayein?')
+ page.locator('#askBtn').click()
+ assert 'soil test' in page.locator('#answerText').inner_text().lower()
+ assert 'offline' in page.locator('#connectionStatus').inner_text().lower()
+ page.locator('#notesList li').first.locator('button').click()
+ assert page.locator('#notesList li').count()==1
+ assert not errors,errors
+ mobile=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=1)
+ m=mobile.new_page()
+ m.goto('http://127.0.0.1:8765/index.html')
+ m.screenshot(path='agri-mobile.png',full_page=True)
+ assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ print('PASS: offline reload, mobile layout, Hindi→English translation, 2 diary records, export, persistence, deletion, calculator, safety, unknown questions, sources, dark mode, no page errors.')
+ browser.close()

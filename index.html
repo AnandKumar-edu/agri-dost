@@ -1,73 +1,142 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agri Dost — Hindi me kheti salah</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173f31">
+<meta name="description" content="Agri Dost — Hindi-first, offline farming information, soil-test calculator and private field notebook.">
+<title>Agri Dost — आपका खेती साथी</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="animations.css">
 </head>
 <body>
-<main class="card">
-  <header>
-    <div class="logo">🌾</div>
-    <h1>Agri Dost</h1>
-    <p class="tagline">Hindi me kheti salah — gehu, dhan, makka, mitti, pani aur khad</p>
-  </header>
-
-  <label for="question">Apna sawal likho (Hindi / Hinglish / English)</label>
-  <textarea id="question" rows="3" maxlength="500" placeholder="Jaise: Gehu ko pehla pani kab dein?"></textarea>
-  <button id="askBtn" type="button">Salah lo</button>
-  <div class="row">
-    <button id="voiceBtn" type="button" class="tool">🎤 Bol kar poochho</button>
-    <button id="darkBtn" type="button" class="tool">🌙 Dark mode</button>
+<a class="skip" href="#ask">मुख्य जानकारी / Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#ask" aria-label="Agri Dost home"><span class="brand-mark" aria-hidden="true">🌾</span><span>Agri<span class="accent">Dost</span><small>खेती का साथी</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#ask" data-i18n="askNav">सवाल पूछें</a>
+      <a href="#tools" data-i18n="toolsNav">खेती के औज़ार</a>
+      <a href="#field" data-i18n="fieldNav">मेरी डायरी</a>
+      <a href="#about" data-i18n="aboutNav">परियोजना</a>
+    </nav>
+    <div class="header-actions">
+      <button id="langBtn" class="icon-btn" type="button" aria-label="Switch interface language">EN</button>
+      <button id="darkBtn" class="icon-btn" type="button" aria-label="Dark mode">◐</button>
+    </div>
   </div>
-
-  <div class="chips" aria-label="Example sawal">
-    <button type="button" class="chip">Gehu ko pehla pani kab dein?</button>
-    <button type="button" class="chip">Dhan me urea kab dein?</button>
-    <button type="button" class="chip">Mitti test kyun karwayein?</button>
-    <button type="button" class="chip">Drip irrigation ka fayda?</button>
-  </div>
-
-  <section id="answerBox" class="answer" aria-live="polite" hidden>
-    <h2>Jawab</h2>
-    <p id="answerText"></p>
-    <p id="sourceText" class="source"></p>
-    <div class="row">
-      <button id="speakBtn" type="button" class="tool">🔊 Jawab suno</button>
-      <button id="shareBtn" type="button" class="tool">📲 WhatsApp share</button>
+</header>
+<main class="wrap">
+  <section class="hero" id="ask">
+    <div class="hero-copy">
+      <div class="live-pill"><span class="signal"></span><span id="connectionStatus" aria-live="polite">स्थानीय ज्ञान उपलब्ध</span></div>
+      <h1 data-i18n="heroTitle">सही सवाल। बेहतर खेती।</h1>
+      <p data-i18n="heroText">अपनी भाषा में खेती की जानकारी लें। मिट्टी, पानी, फसल और पोषण के बारे में पूछें — कम इंटरनेट में भी।</p>
+      <div class="hero-actions"><a class="hero-link" href="#advisor" data-i18n="start">सवाल पूछें ↓</a><button id="installBtn" type="button" hidden data-i18n="install">ऐप इंस्टॉल करें</button></div>
+    </div>
+    <div class="hero-stats" aria-label="Dataset coverage">
+      <div><strong id="localCount">83</strong><span data-i18n="localStat">स्थानीय सवाल-जवाब</span></div>
+      <div><strong id="adaptedCount">300</strong><span data-i18n="adaptedStat">Adaption प्रशिक्षण प्रश्न</span></div>
+      <p data-i18n="statNote">स्थानीय जवाब और प्रशिक्षण डेटा अलग हैं।</p>
     </div>
   </section>
-
-  <section class="panel">
-    <h2>🧮 Khad Calculator</h2>
-    <p>Mitti-test / krishi adhikari ke recommended nutrient targets se estimate karein. Yahan default fertilizer dose nahi di jati.</p>
-    <label>Kheth ka size (acre) <input id="acreInput" type="number" min="0.01" step="any" placeholder="Jaise 2"></label>
-    <label>Nitrogen (N, kg/acre) <input id="nInput" type="number" min="0" step="any" placeholder="Mitti-test target"></label>
-    <label>Phosphate (P₂O₅, kg/acre) <input id="pInput" type="number" min="0" step="any" placeholder="Mitti-test target"></label>
-    <button id="calcBtn" type="button" class="tool">Hisaab karo</button>
-    <p id="calcOut" aria-live="polite"></p>
+  <div class="workspace">
+    <section id="advisor" class="panel advisor">
+      <div class="section-top"><div><span class="eyebrow" data-i18n="assistant">खेती सलाहकार</span><h2 data-i18n="askTitle">आज आपकी फसल का क्या सवाल है?</h2></div><span class="section-icon" aria-hidden="true">✳</span></div>
+      <label for="question" data-i18n="questionLabel">हिंदी, Hinglish या English में लिखें</label>
+      <textarea id="question" rows="3" maxlength="500" placeholder="जैसे: गेहूं को पहला पानी कब देना चाहिए?"></textarea>
+      <div class="question-actions">
+        <button id="voiceBtn" type="button" class="tool" data-i18n="voice">🎙 बोलकर पूछें</button>
+        <button id="askBtn" class="primary" type="button" data-i18n="submit">सलाह लें →</button>
+      </div>
+      <p id="voiceStatus" class="muted small" role="status"></p>
+      <p class="prompt-heading" data-i18n="examples">लोकप्रिय सवाल</p>
+      <div class="chips" aria-label="Example questions">
+        <button type="button" class="chip" data-question="Gehu ko pehla pani kab dein?" data-i18n="chipWheat">🌾 गेहूं की सिंचाई</button>
+        <button type="button" class="chip" data-question="Dhan me urea kab dein?" data-i18n="chipRice">🌱 धान में यूरिया</button>
+        <button type="button" class="chip" data-question="Mitti test kyun karwayein?" data-i18n="chipSoil">🪴 मिट्टी जाँच</button>
+        <button type="button" class="chip" data-question="Drip irrigation ka fayda?" data-i18n="chipDrip">💧 ड्रिप सिंचाई</button>
+      </div>
+      <section id="answerBox" class="answer" aria-live="polite" hidden>
+        <div class="answer-head"><h3 data-i18n="answer">आपके सवाल का जवाब</h3><span id="answerKind" class="status-tag"></span></div>
+        <p id="answerText"></p>
+        <p id="sourceText" class="source"></p>
+        <a id="sourceLink" class="source-link" href="#" hidden target="_blank" rel="noopener noreferrer" data-i18n="sourceLink">मूल स्रोत पढ़ें ↗</a>
+        <p id="answerNext" class="small answer-next"></p>
+        <div class="row">
+          <button id="speakBtn" type="button" class="tool" data-i18n="speak">🔊 सुनें</button>
+          <button id="shareBtn" type="button" class="tool" data-i18n="share">↗ शेयर करें</button>
+          <button id="saveAnswerBtn" type="button" class="tool" data-i18n="saveAnswer">＋ डायरी में रखें</button>
+        </div>
+        <p id="answerNotice" class="small muted" role="status"></p>
+      </section>
+    </section>
+    <aside class="panel guide" aria-labelledby="guideTitle">
+      <div class="section-top"><div><span class="eyebrow" data-i18n="guideLabel">सुरक्षित सलाह</span><h2 id="guideTitle" data-i18n="guideTitle">सही सवाल कैसे पूछें?</h2></div><span class="section-icon" aria-hidden="true">✓</span></div>
+      <ol class="guide-list">
+        <li><strong data-i18n="guide1">फसल बताएं</strong><span data-i18n="guide1Text">गेहूं, धान, मक्का, सब्जी…</span></li>
+        <li><strong data-i18n="guide2">समस्या या काम बताएं</strong><span data-i18n="guide2Text">पीले पत्ते, सिंचाई, मिट्टी जाँच…</span></li>
+        <li><strong data-i18n="guide3">स्थानीय विशेषज्ञ से पुष्टि</strong><span data-i18n="guide3Text">दवा, मात्रा और रोग के लिए KVK की सलाह लें।</span></li>
+      </ol>
+      <div class="trust-note"><strong data-i18n="trustTitle">अनुमान नहीं, स्पष्ट सीमा</strong><p data-i18n="trustText">भरोसेमंद स्थानीय जवाब न मिलने पर ऐप साफ़ बताएगा। जनरेटेड प्रशिक्षण उत्तर सीधे किसानों को नहीं दिखाए जाते।</p></div>
+    </aside>
+  </div>
+  <section id="tools" class="section">
+    <div class="section-heading"><div><span class="eyebrow" data-i18n="toolsNav">खेती के औज़ार</span><h2 data-i18n="toolsTitle">अपने खेत की योजना बनाएं</h2></div></div>
+    <div class="tool-grid">
+      <section class="panel">
+        <div class="section-top"><h3 data-i18n="calcTitle">खाद कैलकुलेटर</h3><span class="section-icon" aria-hidden="true">▦</span></div>
+        <p class="muted" data-i18n="calcDesc">मिट्टी जाँच या विशेषज्ञ की सुझाई N और P₂O₅ मात्रा से यूरिया और DAP का हिसाब। कोई डिफ़ॉल्ट खुराक नहीं।</p>
+        <div class="input-row"><label><span data-i18n="area">खेत का क्षेत्रफल (एकड़)</span><input id="acreInput" type="number" inputmode="decimal" min="0.01" step="any" placeholder="2"></label><label><span data-i18n="nTarget">N (kg/acre)</span><input id="nInput" type="number" inputmode="decimal" min="0" step="any" placeholder="N"></label><label><span data-i18n="pTarget">P₂O₅ (kg/acre)</span><input id="pInput" type="number" inputmode="decimal" min="0" step="any" placeholder="P₂O₅"></label></div>
+        <button id="calcBtn" type="button" class="primary" data-i18n="calculate">हिसाब करें</button>
+        <p id="calcOut" class="result" aria-live="polite"></p>
+      </section>
+      <section class="panel">
+        <div class="section-top"><h3 data-i18n="calendarTitle">फसल कैलेंडर</h3><span class="section-icon" aria-hidden="true">▤</span></div>
+        <p class="muted" data-i18n="calendarDesc">सामान्य उत्तर भारतीय मौसम के अनुसार प्रारंभिक संदर्भ। स्थानीय परिस्थिति से समय बदलता है।</p>
+        <label for="calSelect" data-i18n="cropSelect">फसल चुनें</label>
+        <select id="calSelect"><option value="Gehu">गेहूं / Wheat</option><option value="Dhan">धान / Rice</option><option value="Makka">मक्का / Maize</option><option value="Sarson">सरसों / Mustard</option><option value="Chana">चना / Chickpea</option><option value="Aloo">आलू / Potato</option><option value="Tamatar">टमाटर / Tomato</option><option value="Ganna">गन्ना / Sugarcane</option></select>
+        <p id="calOut" class="result" aria-live="polite"></p>
+      </section>
+    </div>
   </section>
-  <section class="panel">
-    <h2>📅 Fasal Calendar</h2>
-    <select id="calSelect" aria-label="Fasal chunen"><option>Gehu</option><option>Dhan</option><option>Makka</option><option>Sarson</option><option>Chana</option><option>Aloo</option><option>Tamatar</option><option>Ganna</option></select>
-    <p id="calOut" aria-live="polite"></p>
+  <section id="field" class="section">
+    <div class="section-heading"><div><span class="eyebrow" data-i18n="fieldNav">मेरी डायरी</span><h2 data-i18n="fieldTitle">फसल का रिकॉर्ड रखें</h2></div></div>
+    <div class="tool-grid">
+      <section class="panel">
+        <h3 data-i18n="noteTitle">आज की खेत डायरी</h3>
+        <p class="muted" data-i18n="noteDesc">सिंचाई, खाद, कीट और मौसम के अवलोकन अपने फोन में सुरक्षित रखें। कोई साइन इन नहीं।</p>
+        <form id="noteForm">
+          <div class="input-row"><label><span data-i18n="noteCrop">फसल</span><input id="noteCrop" maxlength="50" required placeholder="गेहूं"></label><label><span data-i18n="noteDate">तारीख</span><input id="noteDate" type="date" required></label></div>
+          <label for="noteText" data-i18n="noteText">अवलोकन / काम</label><textarea id="noteText" rows="2" maxlength="600" required placeholder="आज खेत में क्या देखा या किया?"></textarea>
+          <button class="primary" type="submit" data-i18n="saveNote">रिकॉर्ड जोड़ें</button>
+        </form>
+        <p id="noteStatus" class="small" role="status"></p>
+      </section>
+      <section class="panel">
+        <div class="section-top"><h3 data-i18n="records">मेरे रिकॉर्ड</h3><button id="exportNotes" class="text-button" type="button" data-i18n="export">निर्यात ↓</button></div>
+        <p class="muted small" data-i18n="localOnly">सिर्फ इस डिवाइस पर। ब्राउज़र डेटा हटाने से रिकॉर्ड मिट सकते हैं।</p>
+        <ul id="notesList" class="records"></ul>
+      </section>
+      <section class="panel history-panel">
+        <div class="section-top"><h3 data-i18n="history">पिछले सवाल</h3><button id="clearHistory" type="button" class="text-button" data-i18n="clear">हटाएं</button></div>
+        <ul id="historyList" class="records"></ul>
+      </section>
+    </div>
   </section>
-  <section class="panel">
-    <h2>🕘 Pichhle sawal</h2>
-    <ul id="historyList"></ul>
+  <section id="about" class="section about">
+    <div class="section-heading"><div><span class="eyebrow">Build with Adaption</span><h2 data-i18n="aboutTitle">छोटे डेटा से स्थानीय उपयोगिता</h2></div></div>
+    <div class="pipeline">
+      <div><span class="step">01</span><strong>60 → 300</strong><p data-i18n="pipeline1">Adaptive Data में प्रशिक्षण प्रश्न विस्तार (README में दर्ज रन)।</p></div>
+      <div><span class="step">02</span><strong id="reviewCount">6</strong><p data-i18n="pipeline2">सूत्रों से जाँचे गए उत्तर। बाकी स्थानीय उत्तर authored हैं।</p></div>
+      <div><span class="step">03</span><strong data-i18n="offlineLabel">ऑफलाइन</strong><p data-i18n="pipeline3">स्थानीय उत्तर, सुरक्षित fallback और वैकल्पिक server-side AI।</p></div>
+    </div>
+    <p class="about-note" id="modelStatus">AutoScientist प्रशिक्षण शुरू किया गया था; deploy किया गया मॉडल अभी सत्यापित नहीं है। यह डेमो स्थानीय retrieval का उपयोग करता है।</p>
+    <a class="source-link" href="https://github.com/AnandKumar-edu/agri-dost" target="_blank" rel="noopener noreferrer" data-i18n="repo">कोड, परीक्षण और कार्यान्वयन ↗</a>
   </section>
-  <footer>
-    <p>Note: Ye salah samanya jaankari hai. Dawa/khad ki sahi matra ke liye label aur apne area ke krishi adhikari / KVK se confirm karein.</p>
-    <p class="built">Built with Adaption — local dataset + optional AI integration</p>
-  </footer>
+  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V4.0 · Built with Adaption</div></footer>
 </main>
-<script src="api-config.js"></script>
-<script src="data.js"></script>
-<script src="qa-engine.js"></script>
-<script src="app.js"></script>
-<script src="features.js"></script>
-<script src="animations.js"></script>
-</body>
-</html>
+<noscript>JavaScript is required for offline lookup and the farming tools.</noscript>
+<script src="api-config.js"></script><script src="data.js"></script><script src="qa-engine.js"></script><script src="app.js"></script><script src="features.js"></script><script src="workspace.js"></script>
+</body></html>
