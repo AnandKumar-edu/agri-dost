@@ -63,15 +63,40 @@
   document.addEventListener("agri:answerLanguage",event=>{latest=event.detail;});
   document.addEventListener("agri:language",()=>{renderHist();show();});
   document.addEventListener("agri:answered",event=>{
+    $("voiceStatus").textContent="";
     latest=event.detail;
     const q=latest.question;
     hist=[q,...hist.filter(x=>x!==q)].slice(0,20);put("agriHistory",JSON.stringify(hist));renderHist();
   });
-  $("calcBtn").onclick=()=>{
-    const r=AgriQA.fertilizer({acre:$("acreInput").value,n:$("nInput").value,p:$("pInput").value});
-    $("calcOut").textContent=r.error||"Estimate: Urea "+r.urea.toFixed(1)+" kg ("+(r.urea/45).toFixed(1)+" 45-kg bori); DAP "+r.dap.toFixed(1)+" kg. DAP ke nitrogen ko total N me gina gaya hai. Product label, mitti test aur KVK se final matra confirm karein.";
+  const calcErrors={
+    "Kheth aur mitti-test ke N aur P₂O₅ target bharein.":{hi:"खेत का आकार और मिट्टी जाँच के N व P₂O₅ लक्ष्य भरें।",en:"Enter field area and soil-test N and P₂O₅ targets."},
+    "Acre 0 se bada aur nutrient targets 0 ya usse zyada hone chahiye.":{hi:"एकड़ 0 से बड़ा और पोषक लक्ष्य 0 या उससे अधिक होने चाहिए।",en:"Area must be above 0 and nutrient targets must be 0 or more."},
+    "Bahut badi value hai; input dobara check karein.":{hi:"मान बहुत बड़ा है; इनपुट फिर जाँचें।",en:"Value is too large; please check the input."},
+    "DAP se hi nitrogen target se zyada ho raha hai. Alag phosphorus source ke liye KVK se salah lein.":{hi:"DAP से ही नाइट्रोजन लक्ष्य से अधिक हो रहा है। दूसरे फॉस्फोरस स्रोत के लिए KVK से सलाह लें।",en:"DAP alone exceeds the nitrogen target. Ask KVK about another phosphorus source."}
   };
-  const cal={"Gehu":"Buwai: Nov-Dec • Pehla pani: 20-25 din • Katai: April","Dhan":"Nursery: June • Ropai: June-July • Katai: Oct-Nov","Makka":"Kharif buwai: June-July • Rabi: Oct-Nov • Katai: 90-110 din","Sarson":"Buwai: Oct-Nov • Katai: Feb-March","Chana":"Buwai: Oct-Nov • Ek pani phool se pehle • Katai: March-April","Aloo":"Buwai: Oct-Nov • Katai: Jan-Feb","Tamatar":"Nursery: Aug-Sep / Dec-Jan • Ropai 25-30 din baad","Ganna":"Lagana: Feb-March ya Oct • Katai: 10-12 mahine"};
-  const show=()=>{$("calOut").textContent=(cal[$("calSelect").value]||"")+" • Samay area, variety aur mausam par nirbhar hai.";};
-  $("calSelect").onchange=show;show();
+  let lastCalc=null;
+  function renderCalc(){
+    if(!lastCalc)return;
+    const lang=window.agriLanguage?.()==="en"?"en":"hi",r=lastCalc;
+    $("calcOut").textContent=r.error?(calcErrors[r.error]?.[lang]||r.error):
+      lang==="en"
+      ?"Estimate: Urea "+r.urea.toFixed(1)+" kg ("+(r.urea/45).toFixed(1)+" × 45-kg bags); DAP "+r.dap.toFixed(1)+" kg. Nitrogen from DAP is counted in total N. Confirm final quantity from product label, soil test and KVK."
+      :"अनुमान: यूरिया "+r.urea.toFixed(1)+" kg ("+(r.urea/45).toFixed(1)+" × 45-kg बोरी); DAP "+r.dap.toFixed(1)+" kg। DAP की नाइट्रोजन कुल N में गिनी गई है। अंतिम मात्रा उत्पाद लेबल, मिट्टी जाँच और KVK से पुष्टि करें।";
+  }
+  $("calcBtn").onclick=()=>{
+    lastCalc=AgriQA.fertilizer({acre:$("acreInput").value,n:$("nInput").value,p:$("pInput").value});
+    renderCalc();
+  };
+  const cal={
+    hi:{"Gehu":"बुवाई: नवंबर–दिसंबर • पहला पानी: 21–25 दिन • कटाई: अप्रैल","Dhan":"नर्सरी: जून • रोपाई: जून–जुलाई • कटाई: अक्टूबर–नवंबर","Makka":"खरीफ बुवाई: जून–जुलाई • रबी: अक्टूबर–नवंबर • कटाई: 90–110 दिन","Sarson":"बुवाई: अक्टूबर–नवंबर • कटाई: फरवरी–मार्च","Chana":"बुवाई: अक्टूबर–नवंबर • फूल से पहले एक पानी • कटाई: मार्च–अप्रैल","Aloo":"बुवाई: अक्टूबर–नवंबर • कटाई: जनवरी–फरवरी","Tamatar":"नर्सरी: अगस्त–सितंबर / दिसंबर–जनवरी • रोपाई 25–30 दिन बाद","Ganna":"लगाना: फरवरी–मार्च या अक्टूबर • कटाई: 10–12 महीने"},
+    en:{"Gehu":"Sowing: Nov–Dec • First irrigation: 21–25 days • Harvest: April","Dhan":"Nursery: June • Transplanting: June–July • Harvest: Oct–Nov","Makka":"Kharif sowing: June–July • Rabi: Oct–Nov • Harvest: 90–110 days","Sarson":"Sowing: Oct–Nov • Harvest: Feb–March","Chana":"Sowing: Oct–Nov • One irrigation before flowering • Harvest: March–April","Aloo":"Sowing: Oct–Nov • Harvest: Jan–Feb","Tamatar":"Nursery: Aug–Sep / Dec–Jan • Transplant after 25–30 days","Ganna":"Planting: Feb–March or Oct • Harvest: 10–12 months"}
+  };
+  const savedCrop=get("agriCalendarCrop","");
+  if(cal.hi[savedCrop])$("calSelect").value=savedCrop;
+  const show=()=>{
+    const lang=window.agriLanguage?.()==="en"?"en":"hi";
+    $("calOut").textContent=(cal[lang][$("calSelect").value]||"")+(lang==="en"?" • Timing depends on area, variety and weather.":" • समय क्षेत्र, किस्म और मौसम पर निर्भर है।");
+    renderCalc();
+  };
+  $("calSelect").onchange=()=>{put("agriCalendarCrop",$("calSelect").value);show();};show();
 })();
