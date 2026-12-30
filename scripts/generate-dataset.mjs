@@ -1,6 +1,6 @@
 import fs from "node:fs";
 const read = name => fs.readFileSync(new URL("../dataset/"+name,import.meta.url),"utf8").trim().split(/\r?\n/).map(JSON.parse);
-const rows=read("agri_qa.jsonl");
+const rows=[...read("agri_qa.jsonl"),...read("reviewed_qa.jsonl")];
 const questions=read("agri_qa_adapted_300.jsonl").map(r=>r.question);
 if(rows.some(r=>!r.question||!r.answer)||questions.some(q=>typeof q!=="string"||!q.trim())) throw Error("Invalid datasets");
 const data={rows,adaptedQuestions:questions};

@@ -68,7 +68,7 @@
   function lookup(question, rows, adaptedQuestions=[]) {
     const fallback = {kind:"none",answer:"Is sawal ka bharosemand jawab mere local dataset me nahi mila. Fasal, samasya aur apna ilaka batayein; zarurat par KVK ya krishi adhikari se salah lein.",source:"Local dataset — match nahi mila"};
     const exact = rows.find(r=>normalize(r.question)===normalize(question));
-    const result = r=>({kind:"local",answer:r.answer,source:"Local dataset — "+r.question,matchedQuestion:r.question});
+    const result = r=>({kind:"local",answer:r.answer,source:(r.source?"Source-checked summary — "+r.source+" — ":"Local dataset — ")+r.question,matchedQuestion:r.question});
     if(exact) return result(exact);
     const q=tokens(question);
     if(q.size<2) return fallback;

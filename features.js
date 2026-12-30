@@ -13,7 +13,17 @@
   };
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   let recognition=null;
+  const bridge=window.AgriAndroid;
+  window.agriNativeVoiceResult=transcript=>{
+    $("voiceBtn").textContent="🎤 Bol kar poochho";
+    if(typeof transcript==="string" && transcript && !$("question").readOnly) $("question").value=transcript.slice(0,500);
+  };
   $("voiceBtn").onclick=()=>{
+    if(bridge && typeof bridge.recognize==="function"){
+      $("voiceBtn").textContent="🎙️ Sun raha hun...";
+      try {bridge.recognize();} catch {window.agriNativeVoiceResult("");alert("Voice input shuru nahi hua.");}
+      return;
+    }
     if(!SR){alert("Is browser me voice input nahi hai. Chrome try karein.");return;}
     if(recognition) return;
     const r=new SR();recognition=r;r.lang="hi-IN";r.interimResults=false;
@@ -26,6 +36,7 @@
   let latest=null;
   $("speakBtn").onclick=()=>{
     if(!latest)return;
+    if(bridge && typeof bridge.speak==="function"){try{bridge.speak(latest.answer);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){alert("Is browser me jawab sunne ki suvidha nahi hai.");return;}
     const u=new SpeechSynthesisUtterance(latest.answer);u.lang="hi-IN";u.rate=0.95;
     speechSynthesis.cancel();speechSynthesis.speak(u);
@@ -33,6 +44,7 @@
   $("shareBtn").onclick=()=>{
     if(!latest)return;
     const msg="🌾 Agri Dost salah\nSawal: "+latest.question+"\nJawab: "+latest.answer+"\nSource: "+latest.source+"\nhttps://anandkumar-edu.github.io/agri-dost/";
+    if(bridge && typeof bridge.share==="function"){try{bridge.share(msg);}catch{alert("Share nahi hua.");}return;}
     window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
   };
   let hist=[];
