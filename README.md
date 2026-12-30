@@ -107,3 +107,11 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 - Crop calendar for 8 crops, question history, dark mode, WhatsApp share
 - Dataset expanded locally to 80 Q&A (added vegetables, livestock, weather, PM-KISAN, crop insurance, pulses, sugarcane, cotton)
 - Adaption Adaptive Data: 60-row dataset uploaded as "Agri Dost Hindi Q&A", expansion launched (credits used from 1,500 balance)
+
+## Adaption maximum-credit scale-up (30 Dec 2026)
+- Adaptive Data expansion finished: 60 -> 300 rows, Gain 44.0%
+- Invent Data Job A "agri_dost_hindi_qa": 5,000 Hindi Devanagari instruction rows (500 credits)
+- Invent Data Job B "agri_dost_hindi_instructions": 5,000 complementary rows — livestock, schemes (PM-KISAN/PMFBY/KCC), mandi/e-NAM, climate, machinery, organic (500 credits)
+- AutoScientist training launched on adapted dataset: Llama 3.3 70B Instruct, LoRA, 7 epochs, +49,000 augmentation datapoints (490 credits; training cost covered by free voucher)
+- Total credits used: 1,494 of 1,500 (6 remaining). No card/payment.
+- Pending: Invent jobs + training completion emails, then evaluate/deploy model and add endpoint.
