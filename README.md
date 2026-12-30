@@ -118,7 +118,19 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 - Invent Data Job B "agri_dost_hindi_instructions": 5,000 complementary rows — livestock, schemes (PM-KISAN/PMFBY/KCC), mandi/e-NAM, climate, machinery, organic (500 credits)
 - AutoScientist training launched on adapted dataset: Llama 3.3 70B Instruct, LoRA, 7 epochs, +49,000 augmentation datapoints (490 credits; training cost covered by free voucher)
 - Total credits used: 1,494 of 1,500 (6 remaining). No card/payment.
-- Pending: Invent jobs + training completion emails, then evaluate/deploy model and add endpoint.
+- Invent Data jobs **completed** (checked 30 Dec 2026, ~12:00 PM IST):
+  `agri_dost_hindi_qa` — 5,000 rows, quality score 8.2, grade B;
+  `agri_dost_hindi_instructions` — 5,000 rows, quality score 8.3, grade B.
+  Both downloaded as JSONL and verified locally (5,000 valid rows each,
+  `enhanced_prompt` / `enhanced_completion` fields) under
+  `dataset/agri_dost_hindi_qa.jsonl` and
+  `dataset/agri_dost_hindi_instructions.jsonl`. The full files are ~44 MB and
+  ~46 MB, so they are kept locally / on the Adaption dashboard rather than
+  committed to this repo.
+- AutoScientist training (Llama 3.3 70B) was **still running** at the
+  12:05 PM IST check on 30 Dec 2026; no deploy option was visible yet.
+  Credit balance: 6 credits remaining, no payment made.
+- Pending: training completion, then evaluate/deploy model and add endpoint.
 
 ## Demo video (30 Dec 2026)
 - Final promo video: `demo/agri-dost-final-video.mp4` — 4 Gemini-generated
