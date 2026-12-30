@@ -19,5 +19,12 @@ jobs:
         run: |
           node scripts/generate-dataset.mjs
           git diff --exit-code -- data.js
+      - name: Audit Adapted Data structure and risk flags
+        run: node scripts/audit-dataset.mjs dataset-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dataset_review_report
+          path: dataset-audit.json
+          retention-days: 14
       - name: Run regression tests
         run: node --test tests/*.test.cjs

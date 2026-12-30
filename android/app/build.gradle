@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.anandkumar.agridost'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.anandkumar.agridost'
+        minSdk 23
+        targetSdk 35
+        versionCode 301
+        versionName '3.1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets { main { assets.srcDir(layout.buildDirectory.dir('generated/agriAssets')) } }
+}
+def rootWeb = rootProject.projectDir.parentFile
+def prepareAgriAssets = tasks.register('prepareAgriAssets', Sync) {
+    from(rootWeb) {
+        include 'index.html', 'style.css', 'animations.css', 'animations.js', 'api-config.js',
+                'data.js', 'qa-engine.js', 'app.js', 'features.js'
+    }
+    into layout.buildDirectory.dir('generated/agriAssets')
+}
+tasks.named('preBuild').configure { dependsOn prepareAgriAssets }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:core:1.6.1'
+}

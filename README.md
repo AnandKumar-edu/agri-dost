@@ -42,7 +42,7 @@ No API key is required for the local Q&A demo.
 
 ### 3. Local fallback
 
-The app ships all 80 authored Q&A and a searchable index of the 300 Adaptive
+The app ships all 80 authored Q&A plus 3 independently source-checked summaries, and a searchable index of the 300 Adaptive
 Data questions. Generated completions have **not** been independently validated;
 they are retained for model training and review, not published as direct farmer
 recommendations. Crop/intent filters, common Devanagari/English aliases and a
@@ -78,7 +78,7 @@ Never put actual keys in JavaScript, Git, or a directory served by a static
 web server. If using an env file, keep it outside the web root and pass its
 absolute path via `node --env-file=/private/path/.env server/api.mjs`.
 The default public site has no live backend configured and remains local-only.
-Origin checks and a global per-minute request limit are included as safeguards,
+Origin checks and global per-minute and per-day in-process request limits are included as safeguards,
 but are not authentication; enforce abuse controls and a provider spending
 limit before exposing a credentialed endpoint publicly.
 
@@ -117,6 +117,18 @@ agri-dost/
 
 Ye salah samanya jaankari ke liye hai. Dawa/khad ki sahi matra ke liye hamesha
 product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
+
+## V3.1 Android and review update (branch)
+- Android WebView app bundles the local web assets and uses native system speech input,
+  TTS and sharing. The GitHub Actions Android workflow builds and verifies a
+  debug APK and runs automated emulator smoke tests.
+- A 300-row structural audit and three source-checked summaries are documented
+  in [dataset review](docs/dataset-review.md). Raw generated completions are
+  still withheld.
+- [Model integration checklist](docs/adaption-integration.md) covers the
+  actual model/endpoint and server-only credentials without assuming training
+  is complete.
+- [Android build instructions](android/README.md).
 
 ## v3 reliability update
 - Loading animation no longer replaces the answer; one active request at a time.

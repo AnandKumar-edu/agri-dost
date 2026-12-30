@@ -2,8 +2,8 @@ const test=require("node:test"),assert=require("node:assert/strict"),vm=require(
 const ROOT=path.resolve(__dirname,"..");
 const qa=require("../qa-engine.js"),data=require("../data.js");
 const lookup=q=>qa.lookup(q,data.rows,data.adaptedQuestions);
-test("all 80 authored questions return the corresponding local answer",()=>{
-  assert.equal(data.rows.length,80);assert.equal(data.adaptedQuestions.length,300);
+test("all 83 authored and source-checked questions return the corresponding local answer",()=>{
+  assert.equal(data.rows.length,83);assert.equal(data.adaptedQuestions.length,300);
   for(const row of data.rows)assert.equal(lookup(row.question).answer,row.answer,row.question);
 });
 const expected=[
@@ -33,12 +33,12 @@ test("fertilizer mass balance",()=>{
   const r=qa.fertilizer({acre:2,n:48,p:20});assert.equal(r.error,undefined);
   assert.ok(Math.abs(r.dap*0.46-40)<1e-9);assert.ok(Math.abs(r.urea*0.46+r.dap*0.18-96)<1e-9);
 });
-function sandbox({stored={},endpoint="",fetch}={}){
+function sandbox({stored={},endpoint="",fetch,bridge}={}){
   let events=[],elements=new Map(),listeners={},openArgs;
   function element(){return {value:"",textContent:"",hidden:true,disabled:false,readOnly:false,style:{},children:[],attrs:{},handlers:{},addEventListener(ev,fn){(this.handlers[ev]??=[]).push(fn);},setAttribute(k,v){this.attrs[k]=v;},focus(){},appendChild(c){this.children.push(c);},replaceChildren(){this.children=[];},classList:{dark:false,contains(){return this.dark;},add(){this.dark=true;},toggle(){return this.dark=!this.dark;}}};}
   const get=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
   const document={getElementById:get,querySelectorAll:()=>[],body:element(),createElement:element,addEventListener(k,f){(listeners[k]??=[]).push(f);},dispatchEvent(e){events.push(e);(listeners[e.type]||[]).forEach(f=>f(e));}};
-  const window={AGRI_API_URL:endpoint,open(...args){openArgs=args;}};
+  const window={AGRI_API_URL:endpoint,AgriAndroid:bridge,open(...args){openArgs=args;}};
   const ctx=vm.createContext({window,document,AgriQA:qa,AgriData:data,AbortController,setTimeout,clearTimeout,fetch,matchMedia:()=>({matches:false}),alert(){},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}},localStorage:{getItem:k=>stored[k]??null,setItem:(k,v)=>stored[k]=v}});
   for(const f of ["app.js","features.js","animations.js"])vm.runInContext(fs.readFileSync(path.join(ROOT,f),"utf8"),ctx);
   return{get,ctx,stored,events,getShare:()=>openArgs};
@@ -66,4 +66,27 @@ for(const [name,response] of [["HTTP error",{ok:false,status:500}],["empty answe
   const s=sandbox({endpoint:"https://example.invalid/api/ask",fetch:async()=>response});
   s.get("question").value="Gehu ko pehla pani kab dein?";await s.ctx.ask();
   assert.match(s.get("answerText").textContent,/Pehla pani/);assert.match(s.get("sourceText").textContent,/online API unavailable/);
+});
+
+test("native Android bridge voice callback, TTS and share use returned answer",async()=>{
+  const calls=[];
+  const s=sandbox({bridge:{recognize(){calls.push(["voice"]);},speak(t){calls.push(["speak",t]);},share(t){calls.push(["share",t]);}}});
+  s.get("voiceBtn").onclick();
+  assert.deepEqual(calls[0],["voice"]);
+  s.ctx.window.agriNativeVoiceResult("धान में यूरिया कब डालें?");
+  assert.equal(s.get("question").value,"धान में यूरिया कब डालें?");
+  await s.ctx.ask();
+  const answer=s.get("answerText").textContent;
+  s.get("speakBtn").onclick();
+  assert.deepEqual(calls[1],["speak",answer]);
+  s.get("question").value="Changed draft";
+  s.get("shareBtn").onclick();
+  assert.match(calls[2][1],/Sawal: धान में यूरिया कब डालें\?/);
+  assert.ok(calls[2][1].includes(answer));
+  assert.equal(s.getShare(),undefined);
+});
+test("three source-checked summaries preserve provenance",()=>{
+  for(const q of ["Drip irrigation se paani ki bachat kaise karein?","Tomato mein blossom end rot kyun hota hai?","Cover crops soil erosion ko kaise rokti hain?"]){
+    assert.match(lookup(q).source,/Source-checked summary — .*https:\/\//);
+  }
 });
