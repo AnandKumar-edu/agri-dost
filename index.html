@@ -16,7 +16,7 @@
   </header>
 
   <label for="question">Apna sawal likho (Hindi / Hinglish / English)</label>
-  <textarea id="question" rows="3" placeholder="Jaise: Gehu ko pehla pani kab dein?"></textarea>
+  <textarea id="question" rows="3" maxlength="500" placeholder="Jaise: Gehu ko pehla pani kab dein?"></textarea>
   <button id="askBtn" type="button">Salah lo</button>
   <div class="row">
     <button id="voiceBtn" type="button" class="tool">🎤 Bol kar poochho</button>
@@ -30,7 +30,7 @@
     <button type="button" class="chip">Drip irrigation ka fayda?</button>
   </div>
 
-  <section id="answerBox" class="answer" hidden>
+  <section id="answerBox" class="answer" aria-live="polite" hidden>
     <h2>Jawab</h2>
     <p id="answerText"></p>
     <p id="sourceText" class="source"></p>
@@ -42,20 +42,17 @@
 
   <section class="panel">
     <h2>🧮 Khad Calculator</h2>
-    <label>Kheth ka size (acre) <input id="acreInput" type="number" min="0" step="0.5" placeholder="Jaise 2"></label>
-    <label>Fasal
-      <select id="cropSelect">
-        <option value="48">Gehu</option><option value="48">Dhan</option>
-        <option value="60">Makka</option><option value="32">Sarson</option>
-        <option value="8">Chana (dalhan, kam nitrogen)</option>
-      </select></label>
+    <p>Mitti-test / krishi adhikari ke recommended nutrient targets se estimate karein. Yahan default fertilizer dose nahi di jati.</p>
+    <label>Kheth ka size (acre) <input id="acreInput" type="number" min="0.01" step="any" placeholder="Jaise 2"></label>
+    <label>Nitrogen (N, kg/acre) <input id="nInput" type="number" min="0" step="any" placeholder="Mitti-test target"></label>
+    <label>Phosphate (P₂O₅, kg/acre) <input id="pInput" type="number" min="0" step="any" placeholder="Mitti-test target"></label>
     <button id="calcBtn" type="button" class="tool">Hisaab karo</button>
-    <p id="calcOut"></p>
+    <p id="calcOut" aria-live="polite"></p>
   </section>
   <section class="panel">
     <h2>📅 Fasal Calendar</h2>
-    <select id="calSelect"><option>Gehu</option><option>Dhan</option><option>Makka</option><option>Sarson</option><option>Chana</option><option>Aloo</option><option>Tamatar</option><option>Ganna</option></select>
-    <p id="calOut"></p>
+    <select id="calSelect" aria-label="Fasal chunen"><option>Gehu</option><option>Dhan</option><option>Makka</option><option>Sarson</option><option>Chana</option><option>Aloo</option><option>Tamatar</option><option>Ganna</option></select>
+    <p id="calOut" aria-live="polite"></p>
   </section>
   <section class="panel">
     <h2>🕘 Pichhle sawal</h2>
@@ -63,11 +60,12 @@
   </section>
   <footer>
     <p>Note: Ye salah samanya jaankari hai. Dawa/khad ki sahi matra ke liye label aur apne area ke krishi adhikari / KVK se confirm karein.</p>
-    <p class="built">Built with Adaption — Adaptive Data dataset + Adaption API integration</p>
+    <p class="built">Built with Adaption — local dataset + optional AI integration</p>
   </footer>
 </main>
-<!-- config.js is local-only (gitignored). Copy config.example.js to config.js and add your Adaption API key there. Without it, the app uses the offline dataset. -->
-<script src="config.js" onerror="console.info('config.js not found — offline mode')"></script>
+<script src="api-config.js"></script>
+<script src="data.js"></script>
+<script src="qa-engine.js"></script>
 <script src="app.js"></script>
 <script src="features.js"></script>
 <script src="animations.js"></script>

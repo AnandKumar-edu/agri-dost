@@ -1,0 +1,23 @@
+name: Regression tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate JavaScript
+        run: |
+          for f in *.js server/*.mjs scripts/*.mjs; do node --check "$f"; done
+      - name: Check generated dataset
+        run: |
+          node scripts/generate-dataset.mjs
+          git diff --exit-code -- data.js
+      - name: Run regression tests
+        run: node --test tests/*.test.cjs

@@ -1,0 +1,69 @@
+const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
+const ROOT=path.resolve(__dirname,"..");
+const qa=require("../qa-engine.js"),data=require("../data.js");
+const lookup=q=>qa.lookup(q,data.rows,data.adaptedQuestions);
+test("all 80 authored questions return the corresponding local answer",()=>{
+  assert.equal(data.rows.length,80);assert.equal(data.adaptedQuestions.length,300);
+  for(const row of data.rows)assert.equal(lookup(row.question).answer,row.answer,row.question);
+});
+const expected=[
+ ["Gehu ko pehla pani kab dein?","Gehu ko pehla pani"],
+ ["Dhan me urea kab dein?","Dhan me urea"],
+ ["Mitti test kyun karwayein?","Mitti test"],
+ ["Drip irrigation ka fayda?","Drip irrigation"],
+ ["When to irrigate wheat?","Gehu ko pehla pani"],
+ ["गेहूं को पहला पानी कब देना चाहिए?","Gehu ko pehla pani"],
+ ["धान में यूरिया कब डालें?","Dhan me urea"],
+ ["आलू की बुवाई कब करें?","Aloo ki buwai"],
+ ["Aloo ki buwai kab karein?","Aloo ki buwai"],
+ ["Rice blast disease","Dhan me blast"],
+ ["गेहूं में पीले पत्ते क्यों हैं?","Gehu ke patte peele"],
+ ["चावल की रोपाई कब करें?","Dhan ki ropai"]
+];
+for(const [question,match] of expected)test("retrieval: "+question,()=>{const r=lookup(question);assert.equal(r.kind,"local");assert.ok(r.matchedQuestion.startsWith(match),r.source);});
+for(const question of ["Dhan me fall armyworm","Gehu ki price kya hai?","Which fertilizer for mango tree?","How to repair a computer?","Tomato leaf curl disease","Dhan me pani kab dein?","PM Kisan eligibility","hi"])test("no unsafe guess: "+question,()=>assert.notEqual(lookup(question).kind,"local"));
+test("adapted-only question is not served as unreviewed advice",()=>{
+  const q="Heavy metals soil se remove karne ka tarika kya hai?";
+  assert.equal(lookup(q).kind,"review");assert.equal(lookup(q).matchedQuestion,q);
+});
+test("fertilizer inputs reject blanks, negative, infinity, impossible targets",()=>{
+  for(const r of [{acre:-2,n:48,p:20},{acre:0,n:48,p:20},{acre:"",n:48,p:20},{acre:1,n:"",p:20},{acre:1,n:-1,p:20},{acre:1,n:1,p:20},{acre:"1e309",n:48,p:20}])assert.ok(qa.fertilizer(r).error,JSON.stringify(r));
+});
+test("fertilizer mass balance",()=>{
+  const r=qa.fertilizer({acre:2,n:48,p:20});assert.equal(r.error,undefined);
+  assert.ok(Math.abs(r.dap*0.46-40)<1e-9);assert.ok(Math.abs(r.urea*0.46+r.dap*0.18-96)<1e-9);
+});
+function sandbox({stored={},endpoint="",fetch}={}){
+  let events=[],elements=new Map(),listeners={},openArgs;
+  function element(){return {value:"",textContent:"",hidden:true,disabled:false,readOnly:false,style:{},children:[],attrs:{},handlers:{},addEventListener(ev,fn){(this.handlers[ev]??=[]).push(fn);},setAttribute(k,v){this.attrs[k]=v;},focus(){},appendChild(c){this.children.push(c);},replaceChildren(){this.children=[];},classList:{dark:false,contains(){return this.dark;},add(){this.dark=true;},toggle(){return this.dark=!this.dark;}}};}
+  const get=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
+  const document={getElementById:get,querySelectorAll:()=>[],body:element(),createElement:element,addEventListener(k,f){(listeners[k]??=[]).push(f);},dispatchEvent(e){events.push(e);(listeners[e.type]||[]).forEach(f=>f(e));}};
+  const window={AGRI_API_URL:endpoint,open(...args){openArgs=args;}};
+  const ctx=vm.createContext({window,document,AgriQA:qa,AgriData:data,AbortController,setTimeout,clearTimeout,fetch,matchMedia:()=>({matches:false}),alert(){},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}},localStorage:{getItem:k=>stored[k]??null,setItem:(k,v)=>stored[k]=v}});
+  for(const f of ["app.js","features.js","animations.js"])vm.runInContext(fs.readFileSync(path.join(ROOT,f),"utf8"),ctx);
+  return{get,ctx,stored,events,getShare:()=>openArgs};
+}
+test("ask click yields correct text; animation never registers competing ask handler",async()=>{
+  const s=sandbox();assert.equal(s.get("askBtn").handlers.click.length,1);
+  await s.get("askBtn").handlers.click[0]();assert.equal(s.get("answerBox").hidden,true);
+  s.get("question").value="Dhan me urea kab dein?";await s.get("askBtn").handlers.click[0]();
+  assert.match(s.get("answerText").textContent,/Urea ko ropai/);assert.equal(s.get("askBtn").disabled,false);
+  assert.equal(JSON.parse(s.stored.agriHistory)[0],"Dhan me urea kab dein?");
+  s.get("question").value="different question";s.get("shareBtn").onclick();
+  assert.match(decodeURIComponent(s.getShare()[0]),/Sawal: Dhan me urea kab dein\?/);
+  assert.equal(s.getShare()[2],"noopener,noreferrer");
+});
+test("corrupt storage does not disable features",()=>{const s=sandbox({stored:{agriHistory:"broken"}});assert.equal(typeof s.get("calcBtn").onclick,"function");});
+test("API success and duplicate request guard",async()=>{
+  let resolve,calls=0;
+  const s=sandbox({endpoint:"https://example.invalid/api/ask",fetch:()=>{calls++;return new Promise(r=>resolve=r);}});
+  s.get("question").value="Gehu ko pehla pani kab dein?";
+  const first=s.ctx.ask();assert.equal(s.get("askBtn").disabled,true);await s.ctx.ask();assert.equal(calls,1);
+  resolve({ok:true,json:async()=>({answer:"AI answer"})});await first;
+  assert.equal(s.get("answerText").textContent,"AI answer");assert.equal(s.get("question").readOnly,false);
+});
+for(const [name,response] of [["HTTP error",{ok:false,status:500}],["empty answer",{ok:true,json:async()=>({answer:"   "})}],["invalid shape",{ok:true,json:async()=>({})}]])test("API fallback: "+name,async()=>{
+  const s=sandbox({endpoint:"https://example.invalid/api/ask",fetch:async()=>response});
+  s.get("question").value="Gehu ko pehla pani kab dein?";await s.ctx.ask();
+  assert.match(s.get("answerText").textContent,/Pehla pani/);assert.match(s.get("sourceText").textContent,/online API unavailable/);
+});

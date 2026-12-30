@@ -1,54 +1,59 @@
-// Agri Dost v2 features: voice input, speak answer, fertilizer calculator,
-// crop calendar, history/favorites, dark mode, WhatsApp share.
+// Optional browser capabilities and persistent settings.
 (function(){
   const $=id=>document.getElementById(id);
-  // Dark mode
+  const get=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
+  const put=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
   const darkBtn=$("darkBtn");
-  if(localStorage.getItem("agriDark")==="1")document.body.classList.add("dark");
-  darkBtn.onclick=()=>{document.body.classList.toggle("dark");localStorage.setItem("agriDark",document.body.classList.contains("dark")?"1":"0");};
-  // Voice input (Hindi)
+  if(get("agriDark","0")==="1")document.body.classList.add("dark");
+  darkBtn.setAttribute("aria-pressed",String(document.body.classList.contains("dark")));
+  darkBtn.onclick=()=>{
+    const dark=document.body.classList.toggle("dark");
+    darkBtn.setAttribute("aria-pressed",String(dark));
+    put("agriDark",dark?"1":"0");
+  };
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let recognition=null;
   $("voiceBtn").onclick=()=>{
     if(!SR){alert("Is browser me voice input nahi hai. Chrome try karein.");return;}
-    const r=new SR();r.lang="hi-IN";r.interimResults=false;
-    r.onresult=e=>{$("question").value=e.results[0][0].transcript;};
-    r.onerror=()=>alert("Awaaz samajh nahi aayi, phir try karein.");
-    r.start();$("voiceBtn").textContent="🎙️ Sun raha hun...";
-    r.onend=()=>$("voiceBtn").textContent="🎤 Bol kar poochho";
+    if(recognition) return;
+    const r=new SR();recognition=r;r.lang="hi-IN";r.interimResults=false;
+    const reset=()=>{recognition=null;$("voiceBtn").textContent="🎤 Bol kar poochho";};
+    r.onresult=e=>{if(!$("question").readOnly)$("question").value=e.results[0][0].transcript.slice(0,500);};
+    r.onerror=()=>{reset();alert("Awaaz samajh nahi aayi, phir try karein.");};
+    r.onend=reset;
+    try {r.start();$("voiceBtn").textContent="🎙️ Sun raha hun...";} catch {reset();alert("Voice input shuru nahi hua.");}
   };
-  // Speak answer
+  let latest=null;
   $("speakBtn").onclick=()=>{
-    const t=$("answerText").textContent;if(!t)return;
-    const u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";u.rate=0.95;
+    if(!latest)return;
+    if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){alert("Is browser me jawab sunne ki suvidha nahi hai.");return;}
+    const u=new SpeechSynthesisUtterance(latest.answer);u.lang="hi-IN";u.rate=0.95;
     speechSynthesis.cancel();speechSynthesis.speak(u);
   };
-  // WhatsApp share
   $("shareBtn").onclick=()=>{
-    const q=$("question").value,a=$("answerText").textContent;
-    const text=encodeURIComponent("🌾 Agri Dost salah\nSawal: "+q+"\nJawab: "+a+"\nhttps://anandkumar-edu.github.io/agri-dost/");
-    window.open("https://wa.me/?text="+text,"_blank");
+    if(!latest)return;
+    const msg="🌾 Agri Dost salah\nSawal: "+latest.question+"\nJawab: "+latest.answer+"\nSource: "+latest.source+"\nhttps://anandkumar-edu.github.io/agri-dost/";
+    window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
   };
-  // History: save each answer shown
-  const hist=JSON.parse(localStorage.getItem("agriHistory")||"[]");
+  let hist=[];
+  try {const saved=JSON.parse(get("agriHistory","[]"));if(Array.isArray(saved))hist=saved.filter(v=>typeof v==="string").slice(0,20);}catch{}
   function renderHist(){
-    $("historyList").innerHTML=hist.slice(0,8).map(h=>"<li>"+h.replace(/</g,"&lt;")+"</li>").join("")||"<li>Abhi koi sawal nahi</li>";
+    const list=$("historyList");list.replaceChildren();
+    for(const item of hist.length?hist.slice(0,8):["Abhi koi sawal nahi"]){
+      const li=document.createElement("li");li.textContent=item;list.appendChild(li);
+    }
   }
   renderHist();
-  new MutationObserver(()=>{
-    const a=$("answerText").textContent,q=$("question").value.trim();
-    if(a&&q&&hist[0]!==q){hist.unshift(q);localStorage.setItem("agriHistory",JSON.stringify(hist.slice(0,20)));renderHist();}
-  }).observe($("answerText"),{childList:true,characterData:true,subtree:true});
-  // Fertilizer calculator: urea bags for nitrogen target
+  document.addEventListener("agri:answered",event=>{
+    latest=event.detail;
+    const q=latest.question;
+    hist=[q,...hist.filter(x=>x!==q)].slice(0,20);put("agriHistory",JSON.stringify(hist));renderHist();
+  });
   $("calcBtn").onclick=()=>{
-    const acre=parseFloat($("acreInput").value)||0;
-    const nPerAcre=parseFloat($("cropSelect").value)||0;
-    if(!acre){$("calcOut").textContent="Pehle kheth ka size (acre) likho.";return;}
-    const ureaKg=(nPerAcre*acre)/0.46;
-    const dapKg=(nPerAcre*acre*0.5)/0.18;
-    $("calcOut").textContent="Lagbhag urea: "+ureaKg.toFixed(0)+" kg ("+(ureaKg/45).toFixed(1)+" bori) hisson me dein. DAP (aadha phosphorus hisaab): lagbhag "+dapKg.toFixed(0)+" kg buwai par. Asli matra mitti test report se rakhein.";
+    const r=AgriQA.fertilizer({acre:$("acreInput").value,n:$("nInput").value,p:$("pInput").value});
+    $("calcOut").textContent=r.error||"Estimate: Urea "+r.urea.toFixed(1)+" kg ("+(r.urea/45).toFixed(1)+" 45-kg bori); DAP "+r.dap.toFixed(1)+" kg. DAP ke nitrogen ko total N me gina gaya hai. Product label, mitti test aur KVK se final matra confirm karein.";
   };
-  // Crop calendar
   const cal={"Gehu":"Buwai: Nov-Dec • Pehla pani: 20-25 din • Katai: April","Dhan":"Nursery: June • Ropai: June-July • Katai: Oct-Nov","Makka":"Kharif buwai: June-July • Rabi: Oct-Nov • Katai: 90-110 din","Sarson":"Buwai: Oct-Nov • Katai: Feb-March","Chana":"Buwai: Oct-Nov • Ek pani phool se pehle • Katai: March-April","Aloo":"Buwai: Oct-Nov • Katai: Jan-Feb","Tamatar":"Nursery: Aug-Sep / Dec-Jan • Ropai 25-30 din baad","Ganna":"Lagana: Feb-March ya Oct • Katai: 10-12 mahine"};
-  $("calSelect").onchange=e=>{$("calOut").textContent=cal[e.target.value]||"";};
-  $("calOut").textContent=cal["Gehu"];
+  const show=()=>{$("calOut").textContent=(cal[$("calSelect").value]||"")+" • Samay area, variety aur mausam par nirbhar hai.";};
+  $("calSelect").onchange=show;show();
 })();
