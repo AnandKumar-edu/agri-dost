@@ -1,0 +1,65 @@
+name: Build Agri Dost APK
+
+on:
+  push:
+    branches: [android-apk-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Ensure Android platform and tools are installed
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Check the original web app
+        run: |
+          node --check app.js
+          node --check features.js
+          node --check config.example.js
+
+      - name: Assemble signed test APK
+        run: gradle -p android --no-daemon :app:assembleDebug
+
+      - name: Verify and stage APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Agri_Dost.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose dist/Agri_Dost.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging dist/Agri_Dost.apk
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("dist/Agri_Dost.apk")
+          with zipfile.ZipFile(apk) as z:
+              expected = {"AndroidManifest.xml", "classes.dex", "assets/index.html", "assets/app.js", "assets/features.js", "assets/style.css", "assets/config.js"}
+              assert expected.issubset(z.namelist()), expected.difference(z.namelist())
+          PY
+          (cd dist && sha256sum Agri_Dost.apk > SHA256SUMS.txt)
+
+      - name: Upload Agri Dost APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agri_Dost_APK
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
