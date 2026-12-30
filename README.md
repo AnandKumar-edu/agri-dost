@@ -119,3 +119,9 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 - AutoScientist training launched on adapted dataset: Llama 3.3 70B Instruct, LoRA, 7 epochs, +49,000 augmentation datapoints (490 credits; training cost covered by free voucher)
 - Total credits used: 1,494 of 1,500 (6 remaining). No card/payment.
 - Pending: Invent jobs + training completion emails, then evaluate/deploy model and add endpoint.
+
+## Demo video (30 Dec 2026)
+- Final promo video: `demo/agri-dost-final-video.mp4` — 4 Gemini-generated
+  clips (kisan, app, fertilizer calculator, sunset family) stitched together
+  with Hindi female voiceover, ~40 seconds, 1280×720.
+- Live app: https://anandkumar-edu.github.io/agri-dost/
