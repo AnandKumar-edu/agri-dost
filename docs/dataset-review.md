@@ -39,3 +39,14 @@ field-specific chemical, nutrient, scheme, disease, or financial claim requires
 current official guidance and local expert review. These three general summaries
 are source-checked, not a certification by a KVK or agronomist. Source-checking
 does not establish suitability for a specific location, crop variety or soil.
+
+## V4.0 review update
+Four additional existing entries now cite primary sources: wheat CRI irrigation
+([ICAR advisory](https://icar.gov.in/sites/default/files/2022-06/CWR-18-02-2020.pdf)),
+rice split nitrogen ([ICAR compendium](https://icar.gov.in/sites/default/files/2023-02/Selected-Agricultural-Technologies-A%20Compendium.pdf)),
+soil testing ([Soil Health Card FAQ](https://soilhealth.dac.gov.in/files/FAQ_Final_English.pdf)),
+and drip irrigation (same FAO source as the earlier reviewed drip summary).
+This gives seven attributed entries across the 83 local rows; other answers
+remain authored and are not independently certified. Generic amendment and
+veterinary dosage claims were softened, and pesticide dose/mix questions
+are blocked. The generated-only release gate remains unchanged.

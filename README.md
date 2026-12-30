@@ -1,4 +1,15 @@
-# 🌾 Agri Dost — Hindi me kheti salah
+# 🌾 Agri Dost — offline-first farmer companion
+
+[Live demo](https://anandkumar-edu.github.io/agri-dost/) · [Hackathon pitch and demo script](docs/HACKATHON.md) · [Model readiness](docs/adaption-integration.md)
+
+## V4.0 hackathon edition
+- Hindi-first / English interface, reviewed language variants for key demo answers, clear provenance and explicit abstention. Other answers remain in Hindi/Hinglish.
+- Installable browser PWA with a versioned offline app-shell cache; Android bundles local assets.
+- Private field diary, answer saving, export, history clearing, soil-test calculator, crop calendar, voice and share where supported. No account or telemetry.
+- 83 local Q&A; seven source-attributed entries including two drip variants. 300 separate training questions and 240 generated-only completions gated from direct advice.
+- 30 curated behavior cases plus regression, browser and Android tests. These are not independent accuracy or impact measurements.
+- Optional Adaption API integration remains server-side and unverified against the actual trained model.
+
 
 Ek simple web app jo kisan ke sawal ka jawab **simple Hindi/Hinglish** me deta hai —
 gehu, dhan, makka, mitti, sinchai, khad, kharpatwar aur keede-bimari par.
@@ -42,7 +53,7 @@ No API key is required for the local Q&A demo.
 
 ### 3. Local fallback
 
-The app ships all 80 authored Q&A plus 3 independently source-checked summaries, and a searchable index of the 300 Adaptive
+The app ships all 80 authored Q&A (four now source-attributed) plus 3 independently source-checked summaries, and a searchable index of the 300 Adaptive
 Data questions. Generated completions have **not** been independently validated;
 they are retained for model training and review, not published as direct farmer
 recommendations. Crop/intent filters, common Devanagari/English aliases and a
@@ -89,7 +100,7 @@ node --test tests/*.test.cjs
 node scripts/generate-dataset.mjs # regenerate data.js after dataset updates
 ```
 
-## Demo steps (1–3 minute video ke liye)
+## Original demo steps (historical; use [V4 demo](docs/HACKATHON.md) for submission)
 
 1. Page kholo — "Agri Dost — Hindi me kheti salah" dikhao.
 2. Example chip dabao: *"Gehu ko pehla pani kab dein?"* → turant Hindi jawab.
@@ -118,7 +129,7 @@ agri-dost/
 Ye salah samanya jaankari ke liye hai. Dawa/khad ki sahi matra ke liye hamesha
 product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 
-## V3.1 Android and review update (branch)
+## V3.1 Android and review update (historical)
 - Android WebView app bundles the local web assets and uses native system speech input,
   TTS and sharing. The GitHub Actions Android workflow builds and verifies a
   debug APK and runs automated emulator smoke tests.
@@ -135,7 +146,7 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 - Common Devanagari, English and Hinglish questions map to the same local records.
 - Fertilizer calculator takes explicit soil-test N and P₂O₅ targets, balances DAP nitrogen, and rejects invalid land sizes.
 - History and WhatsApp sharing use the question associated with the returned answer.
-- Optional AI backend keeps keys out of the browser; no actual hosted API or Android APK is included/tested.
+- Optional AI backend keeps keys out of the browser; no hosted API was verified at that stage.
 
 ## v2 features (30 Dec 2026, historical)
 - Voice input in Hindi (Web Speech API) and speak-answer (Hindi TTS)

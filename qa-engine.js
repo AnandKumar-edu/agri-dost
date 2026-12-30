@@ -21,7 +21,7 @@
     urea:"urea यूरिया", dap:"dap डीएपी", zinc:"zinc jasta जिंक जस्ता",
     nitrogen:"nitrogen नाइट्रोजन", phosphorus:"phosphorus phosphate फास्फोरस फॉस्फोरस",
     potash:"potash potassium पोटाश पोटैशियम",
-    sow:"buwai bovai boai sow sowing planting sowed बुवाई बुआई बोआई बोना",
+    sow:"buwai bovai boai sow sowing planting sowed बुवाई बुआई बोआई बोना बोएं बोयें बोएँ",
     transplant:"ropai transplant transplanting रोपाई", nursery:"nursery नर्सरी",
     harvest:"katai harvest harvesting कटाई", seed:"beej seed seeds बीज",
     first:"pehla pehli first पहला पहली प्रथम", time:"kab samay when timing time कब समय",
@@ -31,7 +31,7 @@
     yellow:"peele peela yellow पीले पीला", purple:"baingani purple बैंगनी",
     disease:"bimari beemari disease रोग बीमारी", pest:"keeda keede insect insects pest कीड़ा कीड़े कीट",
     weed:"kharpatwar weeds weed खरपतवार", remove:"nikalein nikalna rokein control eliminate remove निकालें निकालना रोकें",
-    drip:"drip ड्रिप", sprinkler:"sprinkler स्प्रिंकलर", benefit:"fayda faydemand benefits benefit लाभ फायदा फायदेमंद",
+    drip:"drip ड्रिप", blast:"blast ब्लास्ट", fall:"fall फॉल फाल", armyworm:"armyworm आर्मीवर्म आर्मीवॉर्म", save:"save saving savings bachat bachayein बचत बचाएं", mulch:"mulching mulch मल्चिंग", npk:"npk एनपीके", sprinkler:"sprinkler स्प्रिंकलर", benefit:"fayda faydemand benefits benefit लाभ फायदा फायदेमंद",
     deficiency:"kami deficiency कमी", growth:"badhwar growth बढ़वार वृद्धि",
     identify:"pehchanein pehchan identify symptoms signs पहचान पहचानें लक्षण",
     price:"price prices rate rates bhav daam mandi market भाव दाम कीमत मंडी मूल्य",
@@ -48,7 +48,7 @@
     blossom:"phool flower flowering फूल", compostworm:"vermi vermicompost वर्मी",
     method:"tarika method तरीका", reduce:"kam reduce घटाएं कम",
     choose:"sahi best right सही", improve:"sudharein sudhar improve सुधार सुधारें",
-    tooMuch:"zyada adhik excess ज्यादा अधिक ज़्यादा", stagnant:"khada standing खड़ा",
+    tooMuch:"zyada adhik excess ज्यादा अधिक ज़्यादा", stagnant:"khada standing waterlogging waterlogged खड़ा जलभराव", field:"kheth khet field fields खेत",
     farmer:"kisan kisaan farmer किसान"
   };
   const aliases = new Map();
@@ -67,10 +67,19 @@
   const intersection = (a,b) => [...a].filter(x=>b.has(x));
   function lookup(question, rows, adaptedQuestions=[]) {
     const fallback = {kind:"none",answer:"Is sawal ka bharosemand jawab mere local dataset me nahi mila. Fasal, samasya aur apna ilaka batayein; zarurat par KVK ya krishi adhikari se salah lein.",source:"Local dataset — match nahi mila"};
+    // Explicitly decline unsafe chemical mixing, dosage or diagnosis requests.
+    const risky = /(?:pesticide|insecticide|fungicide|herbicide|weedicide|poison|कीटनाशक|फफूंदनाशक|खरपतवारनाशक|दवा|dawa|medicine|spray|स्प्रे).*(?:dose|dosage|मात्रा|kitn[aei]|mix|मिलाएं|ml|मिली|gram|grams|mg|mg\/l)|(?:dose|dosage|kitn[aei]|मात्रा|mix|मिलाएं).*(?:pesticide|insecticide|fungicide|herbicide|weedicide|कीटनाशक|दवा|dawa|spray|स्प्रे)/iu.test(question);
+    if(risky) return {kind:"safety",answer:"Bina fasal, keede ki sahi pehchan, registered product label aur local expert ki salah ke dawa ki matra ya mix batana surakshit nahi. Label aur KVK se pushti karein.",source:"Safety guard — pesticide rate/mix withheld"};
     const exact = rows.find(r=>normalize(r.question)===normalize(question));
-    const result = r=>({kind:"local",answer:r.answer,source:(r.source?"Source-checked summary — "+r.source+" — ":"Local dataset — ")+r.question,matchedQuestion:r.question});
+    const result = r=>({kind:"local",answer:r.answer,source:(r.source?"Source-checked summary — "+r.source+" — ":"Local dataset — ")+r.question,matchedQuestion:r.question,sourceChecked:!!r.source,sourceUrl:r.source?.match(/https:\/\/[^\s]+/)?.[0],answerHi:r.answerHi,answerEn:r.answerEn});
     if(exact) return result(exact);
     const q=tokens(question);
+    if(q.size===1){
+      const definitions={mulch:"Mulching kya hoti hai?",npk:"NPK ka matlab kya hai?"};
+      const definition=definitions[[...q][0]];
+      const row=definition&&rows.find(r=>r.question===definition);
+      return row?result(row):fallback;
+    }
     if(q.size<2) return fallback;
     const qc=new Set(intersection(q,crops));
     const qi=new Set(intersection(q,intents));

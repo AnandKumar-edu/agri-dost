@@ -1,6 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const localAnswer=question=>AgriQA.lookup(question,AgriData.rows,AgriData.adaptedQuestions);
+const tr=(key,fallback)=>window.agriT?.(key)||fallback;
 let lastAnswer=null;
 let busy=false;
 
@@ -20,39 +21,58 @@ async function onlineAnswer(question){
 function setBusy(value){
   busy=value;
   $("askBtn").disabled=value;
-  $("askBtn").textContent=value?"Soch raha hun...":"Salah lo";
+  $("askBtn").textContent=value?tr("loading","Soch raha hun..."):tr("submit","Salah lo");
   $("question").readOnly=value;
   document.querySelectorAll(".chip").forEach(chip=>chip.disabled=value);
-  $("voiceBtn").disabled=value;
-  $("speakBtn").disabled=value;
-  $("shareBtn").disabled=value;
+  ["voiceBtn","speakBtn","shareBtn","saveAnswerBtn"].forEach(id=>$(id).disabled=value);
   $("answerBox").setAttribute("aria-busy",String(value));
 }
+function renderAnswer(result){
+  const lang=window.agriLanguage?.();
+  const text=(lang==="hi"&&result.answerHi)||(lang==="en"&&result.answerEn)||result.answer;
+  $("answerText").textContent=text;
+  $("sourceText").textContent=result.source;
+  $("answerKind").textContent=tr(result.kind==="local"?(result.sourceChecked?"checked":"authored"):result.kind==="online"?"online":result.kind==="safety"?"safety":result.kind==="review"?"review":"unknown",result.kind);
+  const link=$("sourceLink");
+  link.hidden=!result.sourceUrl;
+  if(result.sourceUrl)link.setAttribute("href",result.sourceUrl);
+  $("answerNext").textContent=tr(result.kind==="local"?"nextLocal":result.kind==="online"?"nextOnline":"nextUnknown","Confirm with local KVK before applying recommendations.");
+  $("answerNotice").textContent="";
+  return text;
+}
+window.agriRefreshAnswer=()=>{
+  if(!lastAnswer||busy)return;
+  const text=renderAnswer(lastAnswer.result);
+  lastAnswer.answer=text;
+  document.dispatchEvent(new CustomEvent("agri:answerLanguage",{detail:lastAnswer}));
+};
 async function ask(){
   if(busy) return;
   const q=$("question").value.trim();
-  if(!q){$("question").focus();return;}
-  if(q.length>500){$("question").focus();return;}
+  if(!q||q.length>500){$("question").focus();return;}
   setBusy(true);
   $("answerBox").hidden=false;
-  $("answerText").textContent="Soch raha hun...";
+  $("answerText").textContent=tr("loading","Soch raha hun...");
   $("sourceText").textContent="";
+  $("answerKind").textContent="";
+  $("sourceLink").hidden=true;
+  $("answerNext").textContent="";
+  $("answerNotice").textContent="";
   let result;
+  const local=localAnswer(q);
   try {
-    result=await onlineAnswer(q);
-    if(!result) result=localAnswer(q);
+    // Never send blocked pesticide-dose/mix prompts to an optional online model.
+    result=local.kind==="safety"?local:await onlineAnswer(q);
+    if(!result) result=local;
   } catch(e) {
-    result=localAnswer(q);
-    result.source+=" — online API unavailable";
+    result={...local,source:local.source+" — online API unavailable"};
   } finally {
-    if(!result) result={answer:"Jawab nahi mil saka. Phir try karein.",source:"Error"};
-    lastAnswer={question:q,answer:result.answer,source:result.source};
-    $("answerText").textContent=result.answer;
-    $("sourceText").textContent=result.source;
+    if(!result) result={kind:"none",answer:"Jawab nahi mil saka. Phir try karein.",source:"Error"};
+    lastAnswer={question:q,answer:renderAnswer(result),source:result.source,result};
     setBusy(false);
     document.dispatchEvent(new CustomEvent("agri:answered",{detail:lastAnswer}));
   }
 }
 $("askBtn").addEventListener("click",ask);
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask();}});
-document.querySelectorAll(".chip").forEach(chip=>chip.addEventListener("click",()=>{if(!busy){$("question").value=chip.textContent.trim();ask();}}));
+document.querySelectorAll(".chip").forEach(chip=>chip.addEventListener("click",()=>{if(!busy){$("question").value=chip.dataset.question||chip.textContent.trim();ask();}}));

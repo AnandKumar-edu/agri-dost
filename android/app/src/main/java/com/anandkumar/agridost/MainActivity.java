@@ -62,7 +62,9 @@ public final class MainActivity extends Activity {
                 return response == null ? blocked() : response;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !isBundled(request.getUrl()) || !request.isForMainFrame();
+                if (isBundled(request.getUrl())) return !request.isForMainFrame();
+                if (request.isForMainFrame() && request.hasGesture()) openSource(request.getUrl());
+                return true;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !isBundled(Uri.parse(url));
@@ -73,6 +75,14 @@ public final class MainActivity extends Activity {
         web.loadUrl(HOME);
     }
 
+    private void openSource(Uri uri) {
+        String host = uri.getHost();
+        if (!"https".equals(uri.getScheme()) || host == null || uri.getUserInfo() != null || uri.getPort() != -1) return;
+        if (!java.util.Arrays.asList("icar.gov.in", "soilhealth.dac.gov.in", "www.fao.org",
+                "extension.umn.edu", "www.nrcs.usda.gov", "github.com").contains(host)) return;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+        catch (ActivityNotFoundException e) { toast("No browser available."); }
+    }
     private static boolean isBundled(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost())
                 && uri.getPort() == -1 && uri.getPath() != null && uri.getPath().startsWith("/assets/");

@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id);
   const get=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
   const put=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
+  const tr=(key,fallback)=>window.agriT?.(key)||fallback;
   const darkBtn=$("darkBtn");
   if(get("agriDark","0")==="1")document.body.classList.add("dark");
   darkBtn.setAttribute("aria-pressed",String(document.body.classList.contains("dark")));
@@ -15,36 +16,37 @@
   let recognition=null;
   const bridge=window.AgriAndroid;
   window.agriNativeVoiceResult=transcript=>{
-    $("voiceBtn").textContent="🎤 Bol kar poochho";
+    $("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");
     if(typeof transcript==="string" && transcript && !$("question").readOnly) $("question").value=transcript.slice(0,500);
   };
   $("voiceBtn").onclick=()=>{
     if(bridge && typeof bridge.recognize==="function"){
-      $("voiceBtn").textContent="🎙️ Sun raha hun...";
+      $("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");
       try {bridge.recognize();} catch {window.agriNativeVoiceResult("");alert("Voice input shuru nahi hua.");}
       return;
     }
-    if(!SR){alert("Is browser me voice input nahi hai. Chrome try karein.");return;}
+    if(!SR){$("voiceStatus").textContent=tr("voiceUnavailable","Is browser me voice input nahi hai. Chrome try karein.");return;}
     if(recognition) return;
-    const r=new SR();recognition=r;r.lang="hi-IN";r.interimResults=false;
-    const reset=()=>{recognition=null;$("voiceBtn").textContent="🎤 Bol kar poochho";};
+    const r=new SR();recognition=r;r.lang=window.agriLanguage?.()==="en"?"en-IN":"hi-IN";r.interimResults=false;
+    const reset=()=>{recognition=null;$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");};
     r.onresult=e=>{if(!$("question").readOnly)$("question").value=e.results[0][0].transcript.slice(0,500);};
-    r.onerror=()=>{reset();alert("Awaaz samajh nahi aayi, phir try karein.");};
+    r.onerror=()=>{reset();$("voiceStatus").textContent=tr("voiceError","Awaaz samajh nahi aayi, phir try karein.");};
     r.onend=reset;
-    try {r.start();$("voiceBtn").textContent="🎙️ Sun raha hun...";} catch {reset();alert("Voice input shuru nahi hua.");}
+    try {r.start();$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");} catch {reset();alert("Voice input shuru nahi hua.");}
   };
   let latest=null;
   $("speakBtn").onclick=()=>{
     if(!latest)return;
     if(bridge && typeof bridge.speak==="function"){try{bridge.speak(latest.answer);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){alert("Is browser me jawab sunne ki suvidha nahi hai.");return;}
-    const u=new SpeechSynthesisUtterance(latest.answer);u.lang="hi-IN";u.rate=0.95;
+    const u=new SpeechSynthesisUtterance(latest.answer);u.lang=window.agriLanguage?.()==="en"&&latest.result?.answerEn?"en-IN":"hi-IN";u.rate=0.95;
     speechSynthesis.cancel();speechSynthesis.speak(u);
   };
   $("shareBtn").onclick=()=>{
     if(!latest)return;
     const msg="🌾 Agri Dost salah\nSawal: "+latest.question+"\nJawab: "+latest.answer+"\nSource: "+latest.source+"\nhttps://anandkumar-edu.github.io/agri-dost/";
     if(bridge && typeof bridge.share==="function"){try{bridge.share(msg);}catch{alert("Share nahi hua.");}return;}
+    if(window.navigator?.share){window.navigator.share({title:"Agri Dost",text:msg}).catch(()=>{});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
   };
   let hist=[];
@@ -52,10 +54,14 @@
   function renderHist(){
     const list=$("historyList");list.replaceChildren();
     for(const item of hist.length?hist.slice(0,8):["Abhi koi sawal nahi"]){
-      const li=document.createElement("li");li.textContent=item;list.appendChild(li);
+      const li=document.createElement("li");
+      if(hist.length){const b=document.createElement("button");b.type="button";b.textContent=item;b.onclick=()=>{if(!$("question").readOnly){$("question").value=item;$("question").focus();ask();}};li.appendChild(b);}else{li.textContent=tr("noHistory","Abhi koi sawal nahi");}list.appendChild(li);
     }
   }
   renderHist();
+  $("clearHistory").onclick=()=>{hist=[];put("agriHistory","[]");renderHist();};
+  document.addEventListener("agri:answerLanguage",event=>{latest=event.detail;});
+  document.addEventListener("agri:language",()=>{renderHist();show();});
   document.addEventListener("agri:answered",event=>{
     latest=event.detail;
     const q=latest.question;
