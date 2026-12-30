@@ -19,7 +19,9 @@ permissions:
   contents: read
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +33,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
       - name: Build debug APK and instrumentation APK
         run: gradle -p android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Verify signature and prepare APK
