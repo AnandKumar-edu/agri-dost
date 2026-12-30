@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agri Dost — Hindi me kheti salah</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="card">
+  <header>
+    <div class="logo">🌾</div>
+    <h1>Agri Dost</h1>
+    <p class="tagline">Hindi me kheti salah — gehu, dhan, makka, mitti, pani aur khad</p>
+  </header>
+
+  <label for="question">Apna sawal likho (Hindi / Hinglish / English)</label>
+  <textarea id="question" rows="3" placeholder="Jaise: Gehu ko pehla pani kab dein?"></textarea>
+  <button id="askBtn" type="button">Salah lo</button>
+
+  <div class="chips" aria-label="Example sawal">
+    <button type="button" class="chip">Gehu ko pehla pani kab dein?</button>
+    <button type="button" class="chip">Dhan me urea kab dein?</button>
+    <button type="button" class="chip">Mitti test kyun karwayein?</button>
+    <button type="button" class="chip">Drip irrigation ka fayda?</button>
+  </div>
+
+  <section id="answerBox" class="answer" hidden>
+    <h2>Jawab</h2>
+    <p id="answerText"></p>
+    <p id="sourceText" class="source"></p>
+  </section>
+
+  <footer>
+    <p>Note: Ye salah samanya jaankari hai. Dawa/khad ki sahi matra ke liye label aur apne area ke krishi adhikari / KVK se confirm karein.</p>
+    <p class="built">Built with Adaption — Adaptive Data dataset + Adaption API integration</p>
+  </footer>
+</main>
+<!-- config.js is local-only (gitignored). Copy config.example.js to config.js and add your Adaption API key there. Without it, the app uses the offline dataset. -->
+<script src="config.js" onerror="console.info('config.js not found — offline mode')"></script>
+<script src="app.js"></script>
+</body>
+</html>
