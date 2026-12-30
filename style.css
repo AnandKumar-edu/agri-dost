@@ -35,3 +35,7 @@ body.dark .answer{background:#243324}
 body.dark .tool{background:#243324;color:#c8e6c9}
 body.dark .chip{background:#243324;color:#e8f5e9}
 body.dark .tagline,body.dark footer,body.dark #historyList{color:#b9cdb9}
+body.dark .answer h2,body.dark .panel h2,body.dark h1,body.dark .built{color:#a5d6a7}
+button:disabled{cursor:not-allowed;opacity:.65}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #2e7d32;outline-offset:2px}
+.answer p{overflow-wrap:anywhere}

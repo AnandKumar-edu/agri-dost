@@ -14,7 +14,7 @@ hain. Kisan ko chahiye: apni bhasha me, chhota, seedha jawab.
 
 ## Solution
 
-1. **Dataset** — `dataset/agri_qa.jsonl` me 60 haath se likhe Hindi/Hinglish
+1. **Dataset** — `dataset/agri_qa.jsonl` me 80 haath se likhe Hindi/Hinglish
    sawal-jawab (wheat, rice, maize, soil, irrigation, fertilizer, weed, pest),
    har line `{"question": ..., "answer": ...}` format me.
 2. **Web app** — bina build step ke static page (`index.html` + `app.js` +
@@ -32,23 +32,22 @@ par **AutoScientist** se agriculture-specific model fine-tune chal raha hai.
 *Status: uploaded to Adaption Adaptive Data and expanded (60 → 300 rows,
 verified 30 Dec 2026).* 
 
-### 2. Adaption API (app integration)
-`app.js` me `adaptionAnswer()` function hai jo, jab `config.js` me
-`window.ADAPTION_API_KEY` aur `window.ADAPTION_API_URL` set hon, sawal ko
-**Adaption API** ko bhejta hai (OpenAI-compatible chat completions request,
-Bearer auth). Request ke saath:
-- Hindi-first system prompt ("simple Hindi/Hinglish, chhota practical jawab,
-  dawa ki exact matra mat batao"),
-- local dataset se sabse milta-julta jawab **context/grounding** ke roop me.
+### 2. Adaption API (optional server-side integration)
 
-*Status: API integration ready, pending API key from the Adaption dashboard
-(credits activation ke baad). Key kabhi repo me commit nahi hoti —
-`config.js` aur `.env` dono `.gitignore` me hain.*
+The browser now calls only our own optional backend. `server/api.mjs` keeps
+the Adaption key on the server and uses the OpenAI-compatible request shape
+already used by this project. Set the real endpoint and model from the dashboard;
+the hosted model and endpoint have not been verified in this repository.
+No API key is required for the local Q&A demo.
 
-### 3. Offline fallback (demo safety)
-Key na ho ya API fail ho jaye, to app embedded dataset par **keyword matching**
-(synonyms ke saath: gehu=wheat, dhan=rice, makka=maize) se jawab deta hai.
-Isse demo bina internet/key ke bhi hamesha chalta hai.
+### 3. Local fallback
+
+The app ships all 80 authored Q&A and a searchable index of the 300 Adaptive
+Data questions. Generated completions have **not** been independently validated;
+they are retained for model training and review, not published as direct farmer
+recommendations. Crop/intent filters, common Devanagari/English aliases and a
+relevance threshold make retrieval conservative. Unsupported questions receive
+a clarification message, not a guessed crop recommendation.
 
 ### Adaption kyun chuna?
 Adaption ka kaam hi hai chhote domain dataset ko usable custom model/API me
@@ -65,16 +64,30 @@ python3 -m http.server 8000
 # Browser me kholo: http://localhost:8000
 ```
 
-Adaption API jodne ke liye (optional, offline mode bina iske bhi chalta hai):
+### Optional AI backend (Node 20+)
+
+1. Set `ADAPTION_API_KEY`, `ADAPTION_API_URL` (HTTPS), `ADAPTION_MODEL`,
+   `AGRI_ALLOWED_ORIGIN` (for local testing, `http://localhost:8000`), and
+   optionally `AGRI_REQUESTS_PER_MINUTE` and `PORT` in **server environment variables**.
+2. Run `node server/api.mjs`. Set `window.AGRI_API_URL` in `api-config.js`
+   to your backend's public endpoint, e.g. local `http://localhost:8787/api/ask`.
+3. For GitHub Pages, deploy the backend independently over HTTPS and set the
+   allowed origin to `https://anandkumar-edu.github.io`.
+
+Never put actual keys in JavaScript, Git, or a directory served by a static
+web server. If using an env file, keep it outside the web root and pass its
+absolute path via `node --env-file=/private/path/.env server/api.mjs`.
+The default public site has no live backend configured and remains local-only.
+Origin checks and a global per-minute request limit are included as safeguards,
+but are not authentication; enforce abuse controls and a provider spending
+limit before exposing a credentialed endpoint publicly.
+
+### Regression tests
 
 ```bash
-cp config.example.js config.js   # config.js gitignored hai
-# config.js me apni Adaption API key + endpoint + model bharo
-cp .env.example .env             # server-side use ke liye wahi values
+node --test tests/*.test.cjs
+node scripts/generate-dataset.mjs # regenerate data.js after dataset updates
 ```
-
-> ⚠️ API key kabhi GitHub par push mat karo. `.env` aur `config.js` dono
-> `.gitignore` me hain — sirf `.env.example` / `config.example.js` commit hote hain.
 
 ## Demo steps (1–3 minute video ke liye)
 
@@ -83,21 +96,21 @@ cp .env.example .env             # server-side use ke liye wahi values
 3. Apna sawal type karo: *"Dhan me urea kab dein?"* → jawab + source line.
 4. English me poochho: *"When to irrigate wheat?"* → synonym matching se jawab.
 5. Dataset file `dataset/agri_qa.jsonl` aur `app.js` me Adaption integration
-   code dikhao; batao ki key lagte hi jawab Adaption API se aayega.
+   code dikhao; optional backend deployment aur model configuration explain karo.
 
 ## Project structure
 
 ```
 agri-dost/
-├── index.html            # Hindi-first UI
-├── app.js                # Adaption API call + offline keyword fallback
-├── style.css             # mobile-friendly styling
-├── config.example.js     # API key config template (copy -> config.js)
-├── .env.example          # env template
-├── .gitignore            # .env aur config.js ignore
-└── dataset/
-    ├── agri_qa.jsonl              # original Hindi/Hinglish Q&A
-    └── agri_qa_adapted_300.jsonl  # Adaption Adaptive Data se expanded, 300 rows
+├── index.html, style.css, animations.js
+├── app.js, features.js       # UI and safe async request flow
+├── qa-engine.js              # multilingual retrieval and nutrient math
+├── data.js                   # generated local answers + Adapted question index
+├── api-config.js              # public backend URL only (no credentials)
+├── server/api.mjs             # optional server-side AI proxy
+├── scripts/generate-dataset.mjs
+├── tests/                    # automated regression tests
+└── dataset/                  # original and Adapted training data
 ```
 
 ## Disclaimer
@@ -105,7 +118,14 @@ agri-dost/
 Ye salah samanya jaankari ke liye hai. Dawa/khad ki sahi matra ke liye hamesha
 product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
 
-## v2 features (30 Dec 2026)
+## v3 reliability update
+- Loading animation no longer replaces the answer; one active request at a time.
+- Common Devanagari, English and Hinglish questions map to the same local records.
+- Fertilizer calculator takes explicit soil-test N and P₂O₅ targets, balances DAP nitrogen, and rejects invalid land sizes.
+- History and WhatsApp sharing use the question associated with the returned answer.
+- Optional AI backend keeps keys out of the browser; no actual hosted API or Android APK is included/tested.
+
+## v2 features (30 Dec 2026, historical)
 - Voice input in Hindi (Web Speech API) and speak-answer (Hindi TTS)
 - Fertilizer calculator (urea/DAP estimate by acre + crop)
 - Crop calendar for 8 crops, question history, dark mode, WhatsApp share
