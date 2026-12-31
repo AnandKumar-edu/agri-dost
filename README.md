@@ -1,16 +1,17 @@
 # 🌾 Agri Dost — offline-first farmer companion
 
-[Live demo](https://anandkumar-edu.github.io/agri-dost/) · [Hackathon pitch and demo script](docs/HACKATHON.md) · [Model readiness](docs/adaption-integration.md)
+[Live demo](https://anandkumar-edu.github.io/agri-dost/) · [Demo video](https://github.com/AnandKumar-edu/agri-dost/blob/main/demo/agri-dost-final-video.mp4) · [Hackathon pitch and demo script](docs/HACKATHON.md) · [Model readiness](docs/adaption-integration.md)
 
-## V4.0 hackathon edition
-- Reliability patch: localized validation tests, improved chemical guard and crop matching, complete Android diary file export, English/Hindi native speech selection, and refreshed offline cache.
-- Hindi-first / English interface, reviewed language variants for key demo answers, clear provenance and explicit abstention. Other answers remain in Hindi/Hinglish.
-- Installable browser PWA with a versioned offline app-shell cache; Android bundles local assets.
-- Private field diary, answer saving, export, history clearing, soil-test calculator, crop calendar, voice and share where supported. No account or telemetry.
-- 83 local Q&A; seven source-attributed entries including two drip variants. 300 separate training questions and 240 generated-only completions gated from direct advice.
-- 30 curated behavior cases plus regression, browser and Android tests. These are not independent accuracy or impact measurements.
-- Optional Adaption API integration remains server-side and unverified against the actual trained model.
-
+## V4.3.0 — farmer-first edition (current)
+- **Farmer-first home:** one-tap microphone or typing, picture-based shortcuts, and a clear “today what do you want to know?” entry point in Hindi/English.
+- **Bottom navigation:** four primary screens — Home, Ask, Diary, Profile — designed for one-hand phone use.
+- **Private farm profile:** user-entered crop, sowing date, area, village/district and irrigation method; days since sowing is simple arithmetic, not an inferred crop stage. No account, cloud sync, automatic location or weather access.
+- **Saved questions and tasks:** bookmarked questions reopen their canonical local answers; farmer-created dated tasks show pending/due counts in-app (no OS notifications).
+- **Visual guides + offline videos:** all 83 local Q&A have curated picture associations; the seven source-checked answers include reviewed visual steps and one of six dedicated 15-second silent offline videos with bilingual captions. Uncertain, safety-blocked, training-only and online results do not receive misleading instructional images.
+- **Accessibility:** optional large-text setting, Hindi/English interface, voice input and spoken answers where supported, dark mode, reduced-motion respect.
+- **PWA install + offline:** installable browser PWA with versioned offline app-shell cache and bundled media; Android bundles local assets. Private field diary, answer saving/export, history, soil-test/fertilizer calculator and crop calendar work without an account or telemetry.
+- 83 local Q&A; seven source-attributed entries. 300 separate training questions and 240 generated-only completions remain gated from direct advice.
+- Optional Adaption API integration remains server-side and unverified against the actual trained model; the public demo is local/offline-first and needs no API key.
 
 Ek simple web app jo kisan ke sawal ka jawab **simple Hindi/Hinglish** me deta hai —
 gehu, dhan, makka, mitti, sinchai, khad, kharpatwar aur keede-bimari par.
@@ -196,9 +197,7 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
   https://anandkumar-edu.github.io/agri-dost/
 
 ## Demo video (30 Dec 2026)
-- Final promo video: `demo/agri-dost-final-video.mp4` — 4 Gemini-generated
-  clips (kisan, app, fertilizer calculator, sunset family) stitched together
-  with Hindi female voiceover, ~40 seconds, 1280×720.
+- Final demo video: [demo/agri-dost-final-video.mp4](https://github.com/AnandKumar-edu/agri-dost/blob/main/demo/agri-dost-final-video.mp4) — extended cut, ~69 seconds, Gemini-generated clips with Hindi voiceover and feature walkthrough (meets the 1–3 minute hackathon demo requirement).
 - Live app: https://anandkumar-edu.github.io/agri-dost/
 
 
