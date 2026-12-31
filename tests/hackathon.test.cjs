@@ -4,7 +4,7 @@ for(const q of ["How much pesticide dose to mix?", "दवा कितनी �
   test("chemical guard: "+q,()=>assert.equal(lookup(q).kind,"safety"));
 }
 test("source-checked answers carry actual source links and reviewed Hindi/English variants where available",()=>{
- const rows=data.rows.filter(r=>r.source);assert.equal(rows.length,7);
+ const rows=data.rows.filter(r=>r.source);assert.equal(rows.length,16);
  for(const row of rows){let r=lookup(row.question);assert.equal(r.sourceChecked,true);assert.match(r.sourceUrl,/^https:\/\//);}
  const r=lookup("गेहूं को पहला पानी कब देना चाहिए?");assert.match(r.answerHi,/21–25/);assert.match(r.answerEn,/21–25 days/);
 });

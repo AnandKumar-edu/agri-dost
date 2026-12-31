@@ -14,7 +14,7 @@
   const previous=current;current=route;
   views.forEach(el=>{el.hidden=el.dataset.view!==route;});
   document.querySelectorAll("#bottomNav [data-route]").forEach(el=>{
-   if(el.dataset.route===route)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");
+   if(el.dataset.route===route||(route==="scan"&&el.dataset.route==="ask")||(route==="tools"&&el.dataset.route==="home"))el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");
   });
   if(push&&location.hash!=="#"+route)history.pushState(null,"","#"+route);
   if(previous!==null)window.scrollTo({top:0,behavior:"instant"});

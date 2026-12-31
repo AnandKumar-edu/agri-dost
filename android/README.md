@@ -33,3 +33,10 @@ Farmer-first navigation, home voice entry, personal farm dashboard, local
 bookmarks, user-dated in-app tasks and optional larger text. Android asset
 bundle includes both new offline modules. Existing Android speech and safe-area
 handling are retained.
+
+### V5.0.0
+Adds camera/gallery crop photos with an Android system-intent picker, a private
+temporary camera URI, bounded decode and in-memory preview. No new camera,
+storage, microphone or Internet permissions; photo colors/exposure are
+measured offline, and source-checked symptom guidance is separate from the
+photo. No automatic disease diagnosis or photo upload.

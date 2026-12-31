@@ -37,6 +37,7 @@
     <button id="homeVoice" class="mic-cta" type="button"><span class="mic-orb" aria-hidden="true">🎙</span><span><strong data-i18n="homeVoice">बोलकर पूछें</strong><small data-i18n="voiceAuto">बोलें, जवाब अपने आप सुनें।</small></span></button>
     <button id="homeType" class="type-cta" type="button" data-i18n="homeType">⌨ लिखकर पूछें</button>
   </section>
+  <a href="#scan" data-route="scan" class="scan-entry"><span class="scan-entry-icon" aria-hidden="true">📷</span><span><strong data-i18n="scanNav">फसल की फोटो जाँचें</strong><small data-i18n="scanEntryHint">फोटो और लक्षण के आधार पर अगला कदम</small></span><span aria-hidden="true">›</span></a>
   <section class="panel farm-card" aria-labelledby="farmHeading">
     <div class="section-top"><h2 id="farmHeading" data-i18n="myFarm">मेरा खेत</h2><a class="source-link" href="#profile" data-route="profile" data-i18n="editFarm">खेत जोड़ें / बदलें</a></div>
     <p id="farmEmpty" class="muted" data-i18n="farmEmpty">अपनी फसल और बुवाई की तारीख जोड़ें।</p>
@@ -52,6 +53,7 @@
   <div id="ask" class="workspace" data-view="ask" hidden>
     <section id="advisor" class="panel advisor">
       <div class="section-top"><h2 data-i18n="askTitle">आप क्या जानना चाहते हैं?</h2></div>
+      <a href="#scan" data-route="scan" class="scan-ask-link" data-i18n="scanNav">फसल की फोटो जाँचें</a>
       <label for="question" data-i18n="questionLabel">हिंदी, Hinglish या English में लिखें</label>
       <textarea id="question" rows="2" maxlength="500" placeholder="जैसे: गेहूं को पहला पानी कब देना चाहिए?"></textarea>
       <div class="question-actions">
@@ -120,6 +122,48 @@
       <div class="trust-note"><strong data-i18n="trustTitle">अनुमान नहीं, स्पष्ट सीमा</strong><p data-i18n="trustText">भरोसेमंद स्थानीय जवाब न मिलने पर ऐप साफ़ बताएगा। जनरेटेड प्रशिक्षण उत्तर सीधे किसानों को नहीं दिखाए जाते।</p></div>
     </aside>
   </div>
+  <section id="scan" class="section" data-view="scan" hidden>
+    <div class="section-heading"><h2 data-i18n="scanNav">फसल की फोटो जाँचें</h2><p class="muted small" data-i18n="scanPrivacy">फोटो केवल इस डिवाइस पर जाँची जाती है। ऐप इसे अपलोड या सेव नहीं करता।</p></div>
+    <div class="tool-grid scan-grid">
+      <section class="panel scan-panel">
+        <h3 data-i18n="scanPhoto">1. फसल की फोटो लें</h3>
+        <p class="muted" data-i18n="scanPhotoHint">साफ़ रोशनी में प्रभावित पत्ती या फल पास से दिखाएँ।</p>
+        <div class="scan-photo-preview" id="scanPreview">
+          <span id="scanPlaceholder" data-i18n="scanNoPhoto">📷 अभी फोटो नहीं चुनी गई</span>
+          <canvas id="scanCanvas" width="1" height="1" role="img" aria-label="Selected crop photo" hidden></canvas>
+        </div>
+        <div class="scan-picker-row">
+          <label class="primary scan-file"><span data-i18n="scanCamera">📷 कैमरा</span><input id="scanCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Camera"></label>
+          <label class="tool scan-file"><span data-i18n="scanGallery">▧ गैलरी</span><input id="scanGallery" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Gallery"></label>
+        </div>
+        <p id="scanStatus" class="small" role="status"></p>
+        <button type="button" class="text-button" id="scanRemove" data-i18n="scanRemove" hidden>फोटो हटाएँ</button>
+        <div id="scanPixels" class="scan-pixels" hidden>
+          <h4 data-i18n="scanPixelTitle">फोटो में दिखने वाले रंग</h4>
+          <p id="scanLighting" class="small"></p>
+          <div id="scanColorBars"></div>
+          <p class="small muted" data-i18n="scanPixelsHint">यह पूरी तस्वीर के पिक्सेल का रंग है, पत्ती की बीमारी या नुकसान का प्रतिशत नहीं। रोशनी और पृष्ठभूमि असर डालती हैं।</p>
+        </div>
+      </section>
+      <section class="panel scan-panel">
+        <h3 data-i18n="scanSymptoms">2. आप क्या देख रहे हैं?</h3>
+        <label for="scanCrop" data-i18n="noteCrop">फसल</label>
+        <select id="scanCrop"><option value="" data-i18n="scanChoose">चुनें</option><option value="wheat" data-i18n="scanWheat">गेहूं</option><option value="rice" data-i18n="scanRice">धान</option><option value="maize" data-i18n="scanMaize">मक्का</option><option value="tomato" data-i18n="scanTomato">टमाटर</option><option value="potato" data-i18n="scanPotato">आलू</option><option value="other" data-i18n="scanOther">अन्य फसल</option></select>
+        <label for="scanSymptom" data-i18n="scanSymptom">मुख्य लक्षण</label>
+        <select id="scanSymptom"><option value="" data-i18n="scanChoose">चुनें</option><option value="yellow" data-i18n="scanYellow">पीली पत्तियाँ</option><option value="brown" data-i18n="scanBrown">भूरे धब्बे</option><option value="orange" data-i18n="scanOrange">नारंगी धारियाँ / उभरे दाने</option><option value="curl" data-i18n="scanCurl">मुड़ी पत्तियाँ</option><option value="wilt" data-i18n="scanWilt">मुरझाना</option><option value="holes" data-i18n="scanHoles">छेद / कीट</option><option value="fruit" data-i18n="scanFruit">फल पर हल्का धब्बा</option><option value="other" data-i18n="scanUnclear">पता नहीं / अन्य</option></select>
+        <button id="scanCheck" type="button" class="primary" data-i18n="scanCheck">लक्षण समझें →</button>
+        <p id="scanSelectStatus" role="status" class="small"></p>
+        <p class="small muted" data-i18n="scanLimits">यह फोटो से रोग पहचानने वाला AI मॉडल नहीं है। लक्षणों की जानकारी स्थानीय डेटाबेस से मिलती है, पुष्टि KVK करेगा।</p>
+      </section>
+    </div>
+    <section id="scanResult" class="panel scan-result" hidden aria-live="polite">
+      <h3 data-i18n="scanResultTitle">क्या जाँचें और आगे क्या करें</h3>
+      <p class="status-tag scan-result-tag" data-i18n="scanUnconfirmed">लक्षण आधारित जानकारी — निदान नहीं</p>
+      <div class="scan-result-content"><div class="farm-photo tile-8 scan-guide-photo" aria-hidden="true"></div><p id="scanAdvice"></p></div>
+      <p id="scanSource" class="small muted"></p>
+      <div class="row"><button id="scanOpenAnswer" type="button" class="tool" data-i18n="scanOpen">चित्रों में जवाब देखें</button><button id="scanDiary" type="button" class="tool" data-i18n="scanDiary">डायरी में लिखें</button></div>
+    </section>
+  </section>
   <section id="tools" class="section" data-view="tools" hidden>
     <div class="section-heading"><div><span class="eyebrow" data-i18n="toolsNav">खेती के औज़ार</span><h2 data-i18n="toolsTitle">अपने खेत की योजना बनाएं</h2></div></div>
     <div class="tool-grid">
@@ -194,20 +238,20 @@
   <section id="about" class="section about">
     <div class="section-heading"><div><span class="eyebrow">Build with Adaption</span><h2 data-i18n="aboutTitle">छोटे डेटा से स्थानीय उपयोगिता</h2></div></div>
     <div class="hero-stats about-stats" aria-label="Dataset coverage">
-      <div><strong id="localCount">83</strong><span data-i18n="localStat">स्थानीय सवाल-जवाब (7 स्रोत-जाँचे)</span></div>
+      <div><strong id="localCount">92</strong><span data-i18n="localStat">स्थानीय सवाल-जवाब (16 स्रोत-जाँचे)</span></div>
       <div><strong id="adaptedCount">300</strong><span data-i18n="adaptedStat">Adaption प्रशिक्षण प्रश्न</span></div>
       <p data-i18n="statNote">स्थानीय जवाब और प्रशिक्षण डेटा अलग हैं।</p>
     </div>
     <div class="pipeline">
       <div><span class="step">01</span><strong>60 → 300</strong><p data-i18n="pipeline1">Adaptive Data में प्रशिक्षण प्रश्न विस्तार (README में दर्ज रन)।</p></div>
-      <div><span class="step">02</span><strong id="reviewCount">7</strong><p data-i18n="pipeline2">सूत्रों से जाँचे गए उत्तर। बाकी स्थानीय उत्तर authored हैं।</p></div>
+      <div><span class="step">02</span><strong id="reviewCount">16</strong><p data-i18n="pipeline2">सूत्रों से जाँचे गए उत्तर। बाकी स्थानीय उत्तर authored हैं।</p></div>
       <div><span class="step">03</span><strong data-i18n="offlineLabel">ऑफलाइन</strong><p data-i18n="pipeline3">स्थानीय उत्तर, सुरक्षित fallback और वैकल्पिक server-side AI।</p></div>
     </div>
     <p class="about-note" id="modelStatus">परियोजना के अनुसार AutoScientist प्रशिक्षण पूरा हुआ है; तैनात मॉडल अभी सत्यापित नहीं है। यह डेमो स्थानीय जानकारी का उपयोग करता है।</p>
     <a class="source-link" href="https://github.com/AnandKumar-edu/agri-dost" target="_blank" rel="noopener noreferrer" data-i18n="repo">कोड, परीक्षण और कार्यान्वयन ↗</a>
   </section>
   </section>
-  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V4.3.0 · Built with Adaption</div></footer>
+  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V5.0.0 · Built with Adaption</div></footer>
 </main>
 <nav id="bottomNav" aria-label="Main navigation" class="bottom-nav">
   <a href="#home" data-route="home"><span aria-hidden="true">⌂</span><span data-i18n="homeNav">होम</span></a>
@@ -216,5 +260,5 @@
   <a href="#profile" data-route="profile"><span aria-hidden="true">⚙</span><span data-i18n="profileNav">मेरी प्रोफ़ाइल</span></a>
 </nav>
 <noscript>JavaScript is required for offline lookup and the farming tools.</noscript>
-<script src="api-config.js"></script><script src="data.js"></script><script src="qa-engine.js"></script><script src="app.js"></script><script src="features.js"></script><script src="workspace.js"></script><script src="visual-guides.js"></script><script src="visual-ui.js"></script><script src="farm-profile.js"></script><script src="ux-ui.js"></script>
+<script src="api-config.js"></script><script src="data.js"></script><script src="qa-engine.js"></script><script src="app.js"></script><script src="features.js"></script><script src="workspace.js"></script><script src="visual-guides.js"></script><script src="visual-ui.js"></script><script src="farm-profile.js"></script><script src="ux-ui.js"></script><script src="crop-check.js"></script><script src="crop-check-ui.js"></script>
 </body></html>

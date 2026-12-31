@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const QA=require('../qa-engine.js'),data=require('../data.js'),visual=require('../visual-guides.js');
 const exists=p=>fs.existsSync(path.join(__dirname,'..',p));
 const normalized=s=>s.trim().replace(/\s+/g,' ');
-test('all current 83 matched local questions have appropriate bundled illustrations and accessible captions',()=>{
- assert.equal(data.rows.length,83);
+test('all current 92 matched local questions have appropriate bundled illustrations and accessible captions',()=>{
+ assert.equal(data.rows.length,92);
  for(const row of data.rows){
   const result=QA.lookup(row.question,data.rows,data.adaptedQuestions);
   assert.equal(result.kind,'local',row.question);
@@ -18,7 +18,7 @@ test('all current 83 matched local questions have appropriate bundled illustrati
 });
 test('the seven source-checked questions have curated three-picture guidance and six bilingual-caption video choices',()=>{
  const vids=new Set();
- for(const row of data.rows.filter(r=>r.source)){
+ for(const row of data.rows.filter(r=>r.source&&!r.contextOnly)){
   const result=QA.lookup(row.question,data.rows,data.adaptedQuestions);
   const guide=visual.resolve(result,QA);
   assert.ok(guide?.process,row.question);assert.equal(guide.steps.length,3);
@@ -35,7 +35,7 @@ test('unsafe, uncertain and online results never receive instructional media',()
  assert.equal(visual.resolve({kind:'local',answer:'Unmatched',matchedQuestion:'Unknown example?'},QA),null);
 });
 test('authored answer captions preserve the exact answer, without procedural video or extra guidance',()=>{
- for(const row of data.rows.filter(r=>!r.source)){
+ for(const row of data.rows.filter(r=>!r.source||r.contextOnly)){
   const result=QA.lookup(row.question,data.rows,data.adaptedQuestions);
   const g=visual.resolve(result,QA);
   assert.ok(g);assert.equal(g.process,false);assert.equal(g.summary,true);assert.equal(g.video,null);
