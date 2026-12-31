@@ -13,7 +13,7 @@
     chilli:"mirch chili chilli मिर्च", onion:"pyaaz pyaz onion प्याज़ प्याज",
     sugarcane:"ganna sugarcane गन्ना", cotton:"kapas cotton कपास",
     pigeonpea:"arhar tur pigeonpea अरहर तूर", mango:"aam mango आम",
-    soybean:"soybean soyabean सोयाबीन", banana:"banana kela केला",
+    soybean:"soybean soyabean सोयाबीन", banana:"banana kela केला", barley:"barley jau जौ", sorghum:"sorghum jowar jwar ज्वार", millet:"millet bajra बाजरा", groundnut:"groundnut peanut moongfali मूंगफली", pea:"pea peas matar मटर",
     cow:"gaay gai cow गाय", livestock:"pashu cattle livestock पशु मवेशी",
     vegetables:"sabzi vegetable vegetables सब्जी सब्ज़ी",
     water:"pani paani water irrigation irrigate irrigating sinchai पानी सिंचाई",
@@ -57,7 +57,7 @@
     for (const word of words.split(/\s+/)) aliases.set(word.normalize("NFC").toLowerCase(),canonical);
   }
   const stop = new Set(("kya hai hain ka ki ke ko me mein se par aur ya to bhi karo kare karein karna karwayein karwana do does karen karna ho hota hoti hote chahiye dein dena dalein dalna dalo use for the is are in of how what why should i a an on my can please tell me about it and or need want which kya kaise kyun kyon क्या है हैं का की के को में से पर और या तो भी करें करना कैसे क्यों क्‍यों चाहिए दें देना डालें डालना डालें बताओ बताइए लिए होती होता हों कराएं करवाएं").split(/\s+/));
-  const crops = new Set(["wheat","rice","maize","mustard","chickpea","potato","tomato","chilli","onion","sugarcane","cotton","pigeonpea","mango","soybean","banana","cow","livestock","vegetables"]);
+  const crops = new Set(["wheat","rice","maize","mustard","chickpea","potato","tomato","chilli","onion","sugarcane","cotton","pigeonpea","mango","soybean","banana","barley","sorghum","millet","groundnut","pea","cow","livestock","vegetables"]);
   const intents = new Set(["sow","transplant","nursery","harvest","water","fertilizer","urea","dap","zinc","seed","price","disease","pest","weed","test","vaccine","insurance","weather","scheme","fodder","spacing","spray","benefit","deficiency","sample","ph"]);
   const modifiers = new Set(["first","amount","time","identify","benefit"]);
   const normalize = value => String(value || "").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim();
@@ -66,13 +66,16 @@
   }
   const intersection = (a,b) => [...a].filter(x=>b.has(x));
   function lookup(question, rows, adaptedQuestions=[]) {
-    const fallback = {kind:"none",answer:"Is sawal ka bharosemand jawab mere local dataset me nahi mila. Fasal, samasya aur apna ilaka batayein; zarurat par KVK ya krishi adhikari se salah lein.",source:"Local dataset — match nahi mila"};
+    const fallback = {kind:"none",answer:"Is sawal ka bharosemand jawab mere local dataset me nahi mila. Fasal, samasya aur apna ilaka batayein; zarurat par KVK ya krishi adhikari se salah lein.",answerHi:"इस सवाल का विश्वसनीय उत्तर स्थानीय डेटासेट में नहीं मिला। फसल, समस्या और अपना क्षेत्र बताएं; ज़रूरत पर KVK या कृषि अधिकारी से सलाह लें।",answerEn:"No reliable local answer was found. Describe the crop, problem and your location; consult your KVK or agriculture officer if needed.",source:"Local dataset — match nahi mila"};
     // Explicitly decline unsafe chemical mixing, dosage or diagnosis requests.
-    const risky = /(?:pesticide|insecticide|fungicide|herbicide|weedicide|poison|कीटनाशक|फफूंदनाशक|खरपतवारनाशक|दवा|dawa|medicine|spray|स्प्रे).*(?:dose|dosage|मात्रा|kitn[aei]|mix|मिलाएं|ml|मिली|gram|grams|mg|mg\/l)|(?:dose|dosage|kitn[aei]|मात्रा|mix|मिलाएं).*(?:pesticide|insecticide|fungicide|herbicide|weedicide|कीटनाशक|दवा|dawa|spray|स्प्रे)/iu.test(question);
-    if(risky) return {kind:"safety",answer:"Bina fasal, keede ki sahi pehchan, registered product label aur local expert ki salah ke dawa ki matra ya mix batana surakshit nahi. Label aur KVK se pushti karein.",source:"Safety guard — pesticide rate/mix withheld"};
+    const normalized=String(question).normalize("NFC").toLowerCase();
+    const chemical=/(?:\b(?:pesticides?|insecticides?|fungicides?|herbicides?|weedicides?|poison|daw[aei]|davai|dawai|medicine|spray|spraying|imidacloprid|chlorpyrifos|dichlorvos|glyphosate)\b|कीटनाशक|फफूंदनाशक|फफूंदीनाशक|कवकनाशी|खरपतवारनाशक|दवा|दवाई|छिड़काव|छिड़काव|स्प्रे)/u;
+    const quantity=/(?:\b(?:dose|dosage|quantity|amount|rate|rates|how much|how many|kitn[aei]|mix|mixing|milana|milayein|milayen|milao|per acre|per hectare)\b|\b\d+(?:[.,]\d+)?\s*(?:ml|mg|g|kg|l|litres?|liters?|grams?|millilitres?|milliliters?)\b|मात्रा|कितन[ाीे]|मिलाना|मिलाने|मिलाएँ|मिलाएं|मिलाकर|मिलाए|मिलायें|मिलीलीटर|मिलीलिटर|लीटर|ग्राम|प्रति एकड़|प्रति हेक्टेयर)/u;
+    if(chemical.test(normalized)&&quantity.test(normalized)) return {kind:"safety",answer:"Bina fasal, keede ki sahi pehchan, registered product label aur local expert ki salah ke dawa ki matra ya mix batana surakshit nahi. Label aur KVK se pushti karein.",answerHi:"फसल, कीट की सही पहचान, पंजीकृत उत्पाद के लेबल और स्थानीय विशेषज्ञ की सलाह के बिना दवा की मात्रा या मिश्रण बताना सुरक्षित नहीं है। लेबल और KVK से पुष्टि करें।",answerEn:"It is not safe to specify a pesticide dose or mixture without identifying the crop and pest, checking the registered product label and consulting a local expert. Confirm with the label and your KVK.",source:"Safety guard — pesticide rate/mix withheld"};
     const exact = rows.find(r=>normalize(r.question)===normalize(question));
     const result = r=>({kind:"local",answer:r.answer,source:(r.source?"Source-checked summary — "+r.source+" — ":"Local dataset — ")+r.question,matchedQuestion:r.question,sourceChecked:!!r.source,sourceUrl:r.source?.match(/https:\/\/[^\s]+/)?.[0],answerHi:r.answerHi,answerEn:r.answerEn});
     if(exact) return result(exact);
+    if(/(?:\b(?:not|never|without|except|nahi|nahin|mat)\b|नहीं|बिना)/iu.test(normalized)) return fallback;
     const q=tokens(question);
     if(q.size===1){
       const definitions={mulch:"Mulching kya hoti hai?",npk:"NPK ka matlab kya hai?"};

@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),qa=require("../qa-engine"),data=require("../data"),fs=require("node:fs");
 const lookup=q=>qa.lookup(q,data.rows,data.adaptedQuestions);
-for(const q of ["How much pesticide dose to mix?", "दवा कितनी मात्रा में डालें?", "kitna insecticide spray karu", "fungicide mix kaise karein"]){
+for(const q of ["How much pesticide dose to mix?", "दवा कितनी मात्रा में डालें?", "kitna insecticide spray karu", "fungicide mix kaise karein", "कितना कीटनाशक डालें?", "कीटनाशक कितने मिलीलीटर डालें?", "how much pesticide should I use?", "pesticide कितना डालें?", "दवा मिलाएँ कैसे?", "दवा कितनी डालें?", "spray 2 l per acre?", "glyphosate dose?"]){
   test("chemical guard: "+q,()=>assert.equal(lookup(q).kind,"safety"));
 }
 test("source-checked answers carry actual source links and reviewed Hindi/English variants where available",()=>{

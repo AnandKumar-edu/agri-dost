@@ -44,3 +44,15 @@ test("server request limit stops further provider calls",async()=>{
     assert.equal((await ask("Kheti")).status,200);assert.equal((await ask("Kheti")).status,429);assert.equal(calls,1);
   });
 });
+
+test("server blocks multilingual pesticide quantity requests before using credits",async()=>{
+  let calls=0;
+  await withServer({fetchImpl:async()=>{calls++;throw Error("unexpected upstream");}},async(url,ask)=>{
+    for(const q of ["कितना कीटनाशक डालें?","how much pesticide should I use?","दवा मिलाएँ कैसे?"]){
+      const res=await ask(q);assert.equal(res.status,200);
+      const body=await res.json();assert.equal(body.kind,"safety");
+      assert.match(body.answerEn,/not safe/);assert.match(body.answerHi,/सुरक्षित नहीं/);
+    }
+    assert.equal(calls,0);
+  });
+});
