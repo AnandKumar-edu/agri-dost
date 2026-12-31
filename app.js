@@ -66,7 +66,7 @@ async function ask(options={}){
   try {
     local=localAnswer(q);
     // Never send blocked pesticide-dose/mix prompts to an optional online model.
-    result=local.kind==="safety"?local:await onlineAnswer(q);
+    result=local.kind==="safety"||options.localOnly===true?local:await onlineAnswer(q);
     if(!result) result=local;
   } catch(e) {
     if(local) result={...local,source:local.source+" — online API unavailable"};

@@ -20,7 +20,7 @@
   const enhanced=$("enhancedVoice");
   enhanced.checked=get("agriEnhancedVoice","0")==="1";
   enhanced.onchange=()=>{put("agriEnhancedVoice",enhanced.checked?"1":"0");stopPlayback();};
-  const resetVoice=()=>{$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");};
+  const resetVoice=()=>{$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");$("voiceBtn").setAttribute("aria-pressed","false");};
   function submitVoice(transcript){
     if(typeof transcript!=="string"||$("question").readOnly)return;
     const question=transcript.trim().slice(0,500);
@@ -39,6 +39,7 @@
     $("voiceStatus").textContent="";
     if(bridge && typeof bridge.recognize==="function"){
       nativePending=true;
+      $("voiceBtn").setAttribute("aria-pressed","true");
       $("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");
       try {bridge.recognize(window.agriLanguage?.()==="en"?"en-IN":"hi-IN");}
       catch {nativePending=false;resetVoice();$("voiceStatus").textContent=tr("voiceError","Voice input could not start.");}
@@ -56,7 +57,7 @@
     };
     r.onerror=()=>{if(recognition!==r)return;reset();$("voiceStatus").textContent=tr("voiceError","Awaaz samajh nahi aayi, phir try karein.");};
     r.onend=()=>{if(recognition!==r)return;reset();return submitVoice(transcript);};
-    try {r.start();$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");}
+    try {r.start();$("voiceBtn").setAttribute("aria-pressed","true");$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");}
     catch {reset();$("voiceStatus").textContent=tr("voiceError","Voice input could not start.");}
   };
   // Convert only numeric ranges in speech. Keep the displayed/shared answer intact.
@@ -135,6 +136,12 @@
       resetVoice();
     }
   });
+  document.addEventListener("agri:view",event=>{
+    if(event.detail.previous!=="ask"||event.detail.view==="ask")return;
+    stopPlayback();nativePending=false;
+    if(recognition){const active=recognition;recognition=null;try{active.abort();}catch{}}
+    resetVoice();
+  });
   $("shareBtn").onclick=()=>{
     if(!latest)return;
     const msg="🌾 Agri Dost salah\nSawal: "+latest.question+"\nJawab: "+latest.answer+"\nSource: "+latest.source+"\nhttps://anandkumar-edu.github.io/agri-dost/";
@@ -148,7 +155,7 @@
     const list=$("historyList");list.replaceChildren();
     for(const item of hist.length?hist.slice(0,8):["Abhi koi sawal nahi"]){
       const li=document.createElement("li");
-      if(hist.length){const b=document.createElement("button");b.type="button";b.textContent=item;b.onclick=()=>{if(!$("question").readOnly){$("question").value=item;$("question").focus();ask();}};li.appendChild(b);}else{li.textContent=tr("noHistory","Abhi koi sawal nahi");}list.appendChild(li);
+      if(hist.length){const b=document.createElement("button");b.type="button";b.textContent=item;b.onclick=()=>{if(!$("question").readOnly){window.agriNavigate?.("ask");$("question").value=item;$("question").focus();ask();}};li.appendChild(b);}else{li.textContent=tr("noHistory","Abhi koi sawal nahi");}list.appendChild(li);
     }
   }
   renderHist();
@@ -160,7 +167,7 @@
     latest=event.detail;
     const q=latest.question;
     hist=[q,...hist.filter(x=>x!==q)].slice(0,20);put("agriHistory",JSON.stringify(hist));renderHist();
-    if(latest.voice===true)speakAnswer(latest);
+    if(latest.voice===true&&(!window.agriNavigate||!document.getElementById("ask")?.hidden))speakAnswer(latest);
   });
   const calcErrors={
     "Kheth aur mitti-test ke N aur P₂O₅ target bharein.":{hi:"खेत का आकार और मिट्टी जाँच के N व P₂O₅ लक्ष्य भरें।",en:"Enter field area and soil-test N and P₂O₅ targets."},

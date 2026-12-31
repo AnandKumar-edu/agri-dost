@@ -14,13 +14,7 @@
 <a class="skip" href="#ask">मुख्य जानकारी / Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="#ask" aria-label="Agri Dost home"><span class="brand-mark" aria-hidden="true">🌾</span><span>Agri<span class="accent">Dost</span><small>खेती का साथी</small></span></a>
-    <nav aria-label="Main navigation">
-      <a href="#ask" data-i18n="askNav">सवाल पूछें</a>
-      <a href="#tools" data-i18n="toolsNav">खेती के औज़ार</a>
-      <a href="#field" data-i18n="fieldNav">मेरी डायरी</a>
-      <a href="#about" data-i18n="aboutNav">परियोजना</a>
-    </nav>
+    <a class="brand" href="#home" data-route="home" aria-label="Agri Dost home"><span class="brand-mark" aria-hidden="true">🌾</span><span>Agri<span class="accent">Dost</span><small>खेती का साथी</small></span></a>
     <div class="header-actions">
       <button id="langBtn" class="icon-btn" type="button" aria-label="Switch interface language">EN</button>
       <button id="darkBtn" class="icon-btn" type="button" aria-label="Dark mode">◐</button>
@@ -28,53 +22,93 @@
   </div>
 </header>
 <main class="wrap">
-  <section class="hero" id="ask">
+  <section id="home" data-view="home">
+  <div class="hero">
     <div class="hero-copy">
       <div class="live-pill"><span class="signal"></span><span id="connectionStatus" aria-live="polite">स्थानीय ज्ञान उपलब्ध</span></div>
       <h1 data-i18n="heroTitle">सही सवाल। बेहतर खेती।</h1>
-      <p data-i18n="heroText">अपनी भाषा में खेती की जानकारी लें। मिट्टी, पानी, फसल और पोषण के बारे में पूछें — कम इंटरनेट में भी।</p>
-      <div class="hero-actions"><a class="hero-link" href="#advisor" data-i18n="start">सवाल पूछें ↓</a><button id="installBtn" type="button" hidden data-i18n="install">ऐप इंस्टॉल करें</button></div>
+      <p data-i18n="heroText">खेत का सवाल पूछें — अपनी भाषा में।</p>
+      <button id="installBtn" type="button" hidden data-i18n="install">ऐप इंस्टॉल करें</button>
     </div>
-    <div class="hero-stats" aria-label="Dataset coverage">
-      <div><strong id="localCount">83</strong><span data-i18n="localStat">स्थानीय सवाल-जवाब (7 स्रोत-जाँचे)</span></div>
-      <div><strong id="adaptedCount">300</strong><span data-i18n="adaptedStat">Adaption प्रशिक्षण प्रश्न</span></div>
-      <p data-i18n="statNote">स्थानीय जवाब और प्रशिक्षण डेटा अलग हैं।</p>
-    </div>
+    <div class="farm-photo tile-0 welcome-photo" aria-hidden="true"></div>
+  </div>
+  <section class="home-ask">
+    <div><h2 data-i18n="homeAsk">आज क्या जानना है?</h2><p data-i18n="homeAskHint">बोलें या लिखें। जवाब तस्वीरों में भी समझें।</p></div>
+    <button id="homeVoice" class="mic-cta" type="button"><span class="mic-orb" aria-hidden="true">🎙</span><span><strong data-i18n="homeVoice">बोलकर पूछें</strong><small data-i18n="voiceAuto">बोलें, जवाब अपने आप सुनें।</small></span></button>
+    <button id="homeType" class="type-cta" type="button" data-i18n="homeType">⌨ लिखकर पूछें</button>
   </section>
-  <div class="workspace">
+  <section class="panel farm-card" aria-labelledby="farmHeading">
+    <div class="section-top"><h2 id="farmHeading" data-i18n="myFarm">मेरा खेत</h2><a class="source-link" href="#profile" data-route="profile" data-i18n="editFarm">खेत जोड़ें / बदलें</a></div>
+    <p id="farmEmpty" class="muted" data-i18n="farmEmpty">अपनी फसल और बुवाई की तारीख जोड़ें।</p>
+    <div id="farmDetails" hidden><div class="farm-detail-grid"><div><small data-i18n="noteCrop">फसल</small><strong id="farmCrop"></strong></div><div><small data-i18n="daysSince">बुवाई से दिन</small><strong id="farmDays"></strong></div><div><small data-i18n="area">खेत का क्षेत्रफल (एकड़)</small><strong id="farmArea"></strong></div></div><p id="farmExtra" class="small muted"></p><button class="tool" id="askFarm" type="button" data-i18n="askFarm">इस फसल के बारे में पूछें</button></div>
+    <a href="#field" data-route="field" class="task-summary"><span aria-hidden="true">✓</span><span id="taskSummary"></span><span aria-hidden="true">›</span></a>
+  </section>
+  <section class="panel home-topics">
+    <h2 data-i18n="examples">लोकप्रिय सवाल</h2>
+    <div class="topic-grid" id="homeTopics"></div>
+    <a href="#tools" data-route="tools" class="tools-link"><span aria-hidden="true">▦</span><span data-i18n="toolsNav">खेती के औज़ार</span><span aria-hidden="true">›</span></a>
+  </section>
+  </section>
+  <div id="ask" class="workspace" data-view="ask" hidden>
     <section id="advisor" class="panel advisor">
-      <div class="section-top"><div><span class="eyebrow" data-i18n="assistant">खेती सलाहकार</span><h2 data-i18n="askTitle">आज आपकी फसल का क्या सवाल है?</h2></div><span class="section-icon" aria-hidden="true">✳</span></div>
+      <div class="section-top"><h2 data-i18n="askTitle">आप क्या जानना चाहते हैं?</h2></div>
       <label for="question" data-i18n="questionLabel">हिंदी, Hinglish या English में लिखें</label>
-      <textarea id="question" rows="3" maxlength="500" placeholder="जैसे: गेहूं को पहला पानी कब देना चाहिए?"></textarea>
+      <textarea id="question" rows="2" maxlength="500" placeholder="जैसे: गेहूं को पहला पानी कब देना चाहिए?"></textarea>
       <div class="question-actions">
-        <button id="voiceBtn" type="button" class="tool" data-i18n="voice">🎙 बोलकर पूछें</button>
+        <button id="voiceBtn" type="button" aria-pressed="false" class="tool voice-action" data-i18n="voice">🎙 बोलकर पूछें</button>
         <button id="askBtn" class="primary" type="button" data-i18n="submit">सलाह लें →</button>
       </div>
       <p id="voiceStatus" class="muted small" role="status"></p>
-      <p class="small muted" data-i18n="voiceAuto">बोलकर सवाल पूछें, जवाब अपने आप सुनाई देगा।</p>
+      <p class="small muted voice-hint" data-i18n="voiceAuto">बोलें, जवाब अपने आप सुनें।</p>
+      <details class="voice-settings"><summary data-i18n="voiceSettings">आवाज़ की सेटिंग</summary>
       <label class="voice-option"><input id="enhancedVoice" type="checkbox" aria-describedby="enhancedVoiceHint"> <span data-i18n="enhancedVoice">बेहतर ऑनलाइन आवाज़ (वैकल्पिक)</span></label>
-      <p id="enhancedVoiceHint" class="small muted" data-i18n="enhancedVoiceHint">उपलब्ध होने पर बेहतर आवाज़ इस्तेमाल करें। जवाब का टेक्स्ट डिवाइस के स्पीच प्रदाता को भेजा जा सकता है। ऑफलाइन आवाज़ सामान्य विकल्प है।</p>
-      <p class="prompt-heading" data-i18n="examples">लोकप्रिय सवाल</p>
-      <div class="chips" aria-label="Example questions">
-        <button type="button" class="chip" data-question="Gehu ko pehla pani kab dein?" data-i18n="chipWheat">🌾 गेहूं की सिंचाई</button>
-        <button type="button" class="chip" data-question="Dhan me urea kab dein?" data-i18n="chipRice">🌱 धान में यूरिया</button>
-        <button type="button" class="chip" data-question="Mitti test kyun karwayein?" data-i18n="chipSoil">🪴 मिट्टी जाँच</button>
-        <button type="button" class="chip" data-question="Drip irrigation ka fayda?" data-i18n="chipDrip">💧 ड्रिप सिंचाई</button>
-      </div>
+      <p id="enhancedVoiceHint" class="small muted" data-i18n="enhancedVoiceHint">उपलब्ध होने पर बेहतर आवाज़ इस्तेमाल करें। जवाब का टेक्स्ट डिवाइस के स्पीच प्रदाता को भेजा जा सकता है। ऑफलाइन आवाज़ सामान्य विकल्प है।</p></details>
       <section id="answerBox" class="answer" aria-live="polite" hidden>
         <div class="answer-head"><h3 data-i18n="answer">आपके सवाल का जवाब</h3><span id="answerKind" class="status-tag"></span></div>
         <p id="answerText"></p>
-        <p id="sourceText" class="source"></p>
-        <a id="sourceLink" class="source-link" href="#" hidden target="_blank" rel="noopener noreferrer" data-i18n="sourceLink">मूल स्रोत पढ़ें ↗</a>
-        <p id="answerNext" class="small answer-next"></p>
+        <div id="visualShortcuts" class="visual-shortcuts" hidden aria-label="Visual explanation">
+          <button type="button" id="seePictures" data-i18n="seePictures">▧ तस्वीरों में समझें</button>
+          <button type="button" id="watchVideo" data-i18n="watchVideo" hidden>▶ वीडियो देखें</button>
+        </div>
         <div class="row">
           <button id="speakBtn" type="button" class="tool" data-i18n="speak">🔊 सुनें</button>
           <button id="shareBtn" type="button" class="tool" data-i18n="share">↗ शेयर करें</button>
           <button id="saveAnswerBtn" type="button" class="tool" data-i18n="saveAnswer">＋ डायरी में रखें</button>
+          <button id="favoriteBtn" type="button" class="tool" aria-pressed="false" hidden>☆ सेव करें</button>
         </div>
         <p id="speechStatus" class="small muted" role="status"></p>
         <p id="answerNotice" class="small muted" role="status"></p>
+        <p id="favoriteStatus" class="small" role="status"></p>
+        <details class="source-details"><summary data-i18n="sourceDetails">स्रोत और जानकारी</summary><p id="sourceText" class="source"></p>
+        </details>
+        <a id="sourceLink" class="source-link" href="#" hidden target="_blank" rel="noopener noreferrer" data-i18n="sourceLink">मूल स्रोत पढ़ें ↗</a>
+        <p id="answerNext" class="small answer-next"></p>
+        <section id="visualGuide" class="visual-guide" hidden aria-labelledby="visualTitle">
+          <div class="visual-heading"><h4 id="visualTitle" data-i18n="visualTitle">तस्वीरों में समझें</h4><span id="visualCount" class="small muted" aria-live="polite"></span></div>
+          <div id="visualPhoto" class="farm-photo guide-photo" role="img"></div>
+          <div class="visual-caption"><strong id="visualStepTitle"></strong><p id="visualStepText"></p></div>
+          <p id="visualModeNote" class="small muted" hidden data-i18n="visualModeNote">स्थानीय उत्तर के शब्द; तस्वीर सामान्य उदाहरण है, सत्यापन नहीं।</p>
+          <div id="visualControls" class="visual-controls">
+            <button id="visualPrev" type="button" class="tool" data-i18n="visualPrev">‹ पिछला</button>
+            <button id="visualPlay" type="button" class="tool" data-i18n="visualPlay">▶ चलाएँ</button>
+            <button id="visualNext" type="button" class="tool" data-i18n="visualNext">अगला ›</button>
+          </div>
+          <p class="small muted visual-disclaimer" data-i18n="visualDisclaimer">चित्र समझाने के लिए बनाए गए हैं; ये आपके खेत की तस्वीरें या रोग की पहचान नहीं हैं।</p>
+          <details id="visualVideo" class="visual-video" hidden>
+            <summary data-i18n="videoTitle">▶ छोटा चित्र वीडियो</summary>
+            <video id="guideVideo" controls playsinline preload="none" aria-describedby="videoNote videoCaptionText"></video>
+            <div id="videoCaption" class="video-caption"><div class="video-caption-head"><strong id="videoCaptionTitle"></strong><span id="videoCaptionCount" class="small muted"></span></div><p id="videoCaptionText"></p></div>
+            <p id="videoNote" class="small muted" data-i18n="videoNote">बिना आवाज़ का चित्रात्मक वीडियो। नीचे के कैप्शन तस्वीर के साथ बदलते हैं।</p>
+          </details>
+        </section>
       </section>
+      <p class="prompt-heading" data-i18n="examples">लोकप्रिय सवाल</p>
+      <div class="chips topic-grid" aria-label="Example questions">
+        <button type="button" class="chip topic-card" data-question="Gehu ko pehla pani kab dena chahiye?"><span class="farm-photo tile-2" aria-hidden="true"></span><span data-i18n="chipWheat">गेहूं की सिंचाई</span><span class="topic-arrow" aria-hidden="true">›</span></button>
+        <button type="button" class="chip topic-card" data-question="Dhan me urea kab dein?"><span class="farm-photo tile-3" aria-hidden="true"></span><span data-i18n="chipRice">धान में यूरिया</span><span class="topic-arrow" aria-hidden="true">›</span></button>
+        <button type="button" class="chip topic-card" data-question="Mitti test kyun karwana chahiye?"><span class="farm-photo tile-4" aria-hidden="true"></span><span data-i18n="chipSoil">मिट्टी जाँच</span><span class="topic-arrow" aria-hidden="true">›</span></button>
+        <button type="button" class="chip topic-card" data-question="Drip irrigation ka fayda kya hai?"><span class="farm-photo tile-6" aria-hidden="true"></span><span data-i18n="chipDrip">ड्रिप सिंचाई</span><span class="topic-arrow" aria-hidden="true">›</span></button>
+      </div>
     </section>
     <aside class="panel guide" aria-labelledby="guideTitle">
       <div class="section-top"><div><span class="eyebrow" data-i18n="guideLabel">सुरक्षित सलाह</span><h2 id="guideTitle" data-i18n="guideTitle">सही सवाल कैसे पूछें?</h2></div><span class="section-icon" aria-hidden="true">✓</span></div>
@@ -86,7 +120,7 @@
       <div class="trust-note"><strong data-i18n="trustTitle">अनुमान नहीं, स्पष्ट सीमा</strong><p data-i18n="trustText">भरोसेमंद स्थानीय जवाब न मिलने पर ऐप साफ़ बताएगा। जनरेटेड प्रशिक्षण उत्तर सीधे किसानों को नहीं दिखाए जाते।</p></div>
     </aside>
   </div>
-  <section id="tools" class="section">
+  <section id="tools" class="section" data-view="tools" hidden>
     <div class="section-heading"><div><span class="eyebrow" data-i18n="toolsNav">खेती के औज़ार</span><h2 data-i18n="toolsTitle">अपने खेत की योजना बनाएं</h2></div></div>
     <div class="tool-grid">
       <section class="panel">
@@ -105,7 +139,7 @@
       </section>
     </div>
   </section>
-  <section id="field" class="section">
+  <section id="field" class="section" data-view="field" hidden>
     <div class="section-heading"><div><span class="eyebrow" data-i18n="fieldNav">मेरी डायरी</span><h2 data-i18n="fieldTitle">फसल का रिकॉर्ड रखें</h2></div></div>
     <div class="tool-grid">
       <section class="panel">
@@ -123,14 +157,47 @@
         <p class="muted small" data-i18n="localOnly">सिर्फ इस डिवाइस पर। ब्राउज़र डेटा हटाने से रिकॉर्ड मिट सकते हैं।</p>
         <ul id="notesList" class="records"></ul>
       </section>
+      <section class="panel">
+        <h3 data-i18n="favorites">सहेजे सवाल</h3><p id="favoriteListStatus" class="small" role="status"></p><ul id="favoriteList" class="records"></ul>
+      </section>
+      <section class="panel">
+        <h3 data-i18n="tasks">खेती के काम</h3><p class="small muted" data-i18n="taskHint">अपनी तारीख चुनें। याद दिलाने वाले काम ऐप में दिखेंगे, फोन नोटिफिकेशन नहीं आएगा।</p>
+        <form id="taskForm"><label for="taskTitle" data-i18n="taskTitle">काम</label><input id="taskTitle" maxlength="100" required><label for="taskDate" data-i18n="noteDate">तारीख</label><input id="taskDate" type="date" required><button class="primary" type="submit" data-i18n="addTask">काम जोड़ें</button></form>
+        <p id="taskStatus" class="small" role="status"></p><ul id="taskList" class="records"></ul>
+      </section>
       <section class="panel history-panel">
         <div class="section-top"><h3 data-i18n="history">पिछले सवाल</h3><button id="clearHistory" type="button" class="text-button" data-i18n="clear">हटाएं</button></div>
         <ul id="historyList" class="records"></ul>
       </section>
     </div>
   </section>
+  <section id="profile" class="section" data-view="profile" hidden>
+    <div class="section-heading"><h2 data-i18n="profileNav">मेरी प्रोफ़ाइल</h2></div>
+    <div class="tool-grid">
+      <section class="panel">
+        <h3 data-i18n="myFarm">मेरा खेत</h3><p class="small muted" data-i18n="profileHint">कोई खाता नहीं। जानकारी केवल इस डिवाइस पर रहती है।</p>
+        <form id="farmForm">
+          <label for="profileCrop" data-i18n="noteCrop">फसल</label><input id="profileCrop" maxlength="50" required>
+          <label for="profileSown" data-i18n="sowingDate">बुवाई की तारीख (वैकल्पिक)</label><input id="profileSown" type="date">
+          <label for="profileArea" data-i18n="area">खेत का क्षेत्रफल (एकड़)</label><input id="profileArea" type="number" inputmode="decimal" min="0.01" max="100000" step="any">
+          <label for="profilePlace" data-i18n="farmPlace">गाँव / जिला (वैकल्पिक)</label><input id="profilePlace" maxlength="80">
+          <label for="profileIrrigation" data-i18n="irrigation">सिंचाई का तरीका</label><select id="profileIrrigation"><option value="" data-i18n="optional">नहीं चुना</option><option value="rain" data-i18n="irRain">वर्षा आधारित</option><option value="drip" data-i18n="irDrip">ड्रिप</option><option value="sprinkler" data-i18n="irSprinkler">स्प्रिंकलर</option><option value="surface" data-i18n="irSurface">सतही सिंचाई</option><option value="other" data-i18n="irOther">अन्य</option></select>
+          <button class="primary" type="submit" data-i18n="saveFarm">खेत सेव करें</button>
+        </form>
+        <p id="farmStatus" role="status" class="small"></p><button id="removeFarm" type="button" class="text-button" hidden data-i18n="removeFarm">खेत का विवरण हटाएं</button>
+      </section>
+      <section class="panel">
+        <h3 data-i18n="displaySettings">पढ़ने की सुविधा</h3><label class="voice-option"><input type="checkbox" id="largeText"><span data-i18n="largeText">बड़े अक्षर</span></label>
+        <a class="tools-link" href="#tools" data-route="tools"><span aria-hidden="true">▦</span><span data-i18n="toolsNav">खेती के औज़ार</span><span aria-hidden="true">›</span></a>
+      </section>
+    </div>
   <section id="about" class="section about">
     <div class="section-heading"><div><span class="eyebrow">Build with Adaption</span><h2 data-i18n="aboutTitle">छोटे डेटा से स्थानीय उपयोगिता</h2></div></div>
+    <div class="hero-stats about-stats" aria-label="Dataset coverage">
+      <div><strong id="localCount">83</strong><span data-i18n="localStat">स्थानीय सवाल-जवाब (7 स्रोत-जाँचे)</span></div>
+      <div><strong id="adaptedCount">300</strong><span data-i18n="adaptedStat">Adaption प्रशिक्षण प्रश्न</span></div>
+      <p data-i18n="statNote">स्थानीय जवाब और प्रशिक्षण डेटा अलग हैं।</p>
+    </div>
     <div class="pipeline">
       <div><span class="step">01</span><strong>60 → 300</strong><p data-i18n="pipeline1">Adaptive Data में प्रशिक्षण प्रश्न विस्तार (README में दर्ज रन)।</p></div>
       <div><span class="step">02</span><strong id="reviewCount">7</strong><p data-i18n="pipeline2">सूत्रों से जाँचे गए उत्तर। बाकी स्थानीय उत्तर authored हैं।</p></div>
@@ -139,8 +206,15 @@
     <p class="about-note" id="modelStatus">परियोजना के अनुसार AutoScientist प्रशिक्षण पूरा हुआ है; तैनात मॉडल अभी सत्यापित नहीं है। यह डेमो स्थानीय जानकारी का उपयोग करता है।</p>
     <a class="source-link" href="https://github.com/AnandKumar-edu/agri-dost" target="_blank" rel="noopener noreferrer" data-i18n="repo">कोड, परीक्षण और कार्यान्वयन ↗</a>
   </section>
-  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V4.0 · Built with Adaption</div></footer>
+  </section>
+  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V4.3.0 · Built with Adaption</div></footer>
 </main>
+<nav id="bottomNav" aria-label="Main navigation" class="bottom-nav">
+  <a href="#home" data-route="home"><span aria-hidden="true">⌂</span><span data-i18n="homeNav">होम</span></a>
+  <a href="#ask" data-route="ask"><span aria-hidden="true">🎙</span><span data-i18n="askNav">सवाल पूछें</span></a>
+  <a href="#field" data-route="field"><span aria-hidden="true">▤</span><span data-i18n="fieldNav">मेरी डायरी</span></a>
+  <a href="#profile" data-route="profile"><span aria-hidden="true">⚙</span><span data-i18n="profileNav">मेरी प्रोफ़ाइल</span></a>
+</nav>
 <noscript>JavaScript is required for offline lookup and the farming tools.</noscript>
-<script src="api-config.js"></script><script src="data.js"></script><script src="qa-engine.js"></script><script src="app.js"></script><script src="features.js"></script><script src="workspace.js"></script>
+<script src="api-config.js"></script><script src="data.js"></script><script src="qa-engine.js"></script><script src="app.js"></script><script src="features.js"></script><script src="workspace.js"></script><script src="visual-guides.js"></script><script src="visual-ui.js"></script><script src="farm-profile.js"></script><script src="ux-ui.js"></script>
 </body></html>

@@ -200,3 +200,23 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
   clips (kisan, app, fertilizer calculator, sunset family) stitched together
   with Hindi female voiceover, ~40 seconds, 1280×720.
 - Live app: https://anandkumar-edu.github.io/agri-dost/
+
+
+### Visual guides (v4.1.0)
+The question-first interface uses compressed bundled AI-generated agriculture illustrations, bilingual step navigation and an optional silent drip-irrigation picture video. The seven source-checked local answers have curated visual steps that paraphrase the existing answer, not additional agronomic prescriptions. Relevant authored answers may receive a contextual photo. Uncertain, online and safety-blocked results do not receive instructional images. All media stays offline, and reduced-motion settings are respected.
+
+
+### Question-matched visual answers (v4.2.0)
+All 83 current local Q&A rows now have curated picture associations (39 generated, context-labeled illustrations). Seven source-checked rows show the reviewed picture process and one of six dedicated 15-second silent videos with bilingual captions synchronized to five-second picture segments. The other authored rows display their existing text verbatim in context-labeled picture cards, with a play/pause sequence for multi-part answers. No additional diagnosis, quantities or agronomic claims are generated; unknown, safety-blocked, training-only and online results do not receive a misleading visual procedure. Media is stored in the app for offline use; video can be opened on demand, and MP4/WebM byte-range access is limited to the six bundled videos. Voice-answer behavior remains unchanged.
+
+### Farmer-first navigation and private farm dashboard (v4.3.0)
+
+Four primary screens (Home, Ask, Diary, Profile), one-tap microphone or typing,
+picture-based shortcuts, and an optional larger-text setting. The existing
+Hindi/English, visual answer, voice response, calculator and offline notebook
+remain available. The farm profile accepts user-entered crop, sowing date,
+area, village/district and irrigation method; days since sowing is arithmetic,
+not an inferred crop stage. Saved questions reopen their canonical local
+answers. Farmer-created dated tasks show pending/due counts in-app (no OS
+notifications). Profiles, tasks and bookmarks stay in browser/WebView storage;
+there is no account, cloud sync or automatic location/weather access.

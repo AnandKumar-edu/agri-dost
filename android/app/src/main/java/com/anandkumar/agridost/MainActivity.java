@@ -25,6 +25,8 @@ import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -34,6 +36,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -104,6 +110,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClientCompat() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 if (!isBundled(request.getUrl())) return blocked();
+                if (isGuideVideo(request.getUrl().getPath())) return bundledVideo(request);
                 WebResourceResponse response = loader.shouldInterceptRequest(request.getUrl());
                 return response == null ? blocked() : response;
             }
@@ -137,6 +144,49 @@ public final class MainActivity extends Activity {
         return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", null,
                 new ByteArrayInputStream(new byte[0]));
     }
+    // Media seeking requests must work with the same bundled offline asset.
+    private static boolean isGuideVideo(String path) {
+        return path != null && path.matches("/assets/media/(wheat|rice|soil|drip|tomato|cover)-guide[.](mp4|webm)");
+    }
+    private WebResourceResponse bundledVideo(WebResourceRequest request) {
+        boolean webm = request.getUrl().getPath().endsWith(".webm");
+        String mime = webm ? "video/webm" : "video/mp4";
+        try (InputStream input = getAssets().open(request.getUrl().getPath().substring("/assets/".length()));
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192]; int count;
+            while ((count = input.read(buffer)) != -1) {
+                out.write(buffer, 0, count);
+                if (out.size() > 1_000_000) return blocked();
+            }
+            byte[] data = out.toByteArray();
+            Map<String,String> headers = new HashMap<>();
+            headers.put("Accept-Ranges", "bytes");
+            String range = null;
+            for (Map.Entry<String,String> h : request.getRequestHeaders().entrySet())
+                if ("Range".equalsIgnoreCase(h.getKey())) range = h.getValue();
+            if (range == null) {
+                headers.put("Content-Length", String.valueOf(data.length));
+                return new WebResourceResponse(mime, null, 200, "OK", headers, new ByteArrayInputStream(data));
+            }
+            Matcher m = Pattern.compile("^bytes=(\\d*)-(\\d*)$").matcher(range);
+            try {
+                if (m.matches() && (!m.group(1).isEmpty() || !m.group(2).isEmpty())) {
+                    long start = m.group(1).isEmpty() ? Math.max(0L, data.length - Long.parseLong(m.group(2))) : Long.parseLong(m.group(1));
+                    long end = !m.group(1).isEmpty() && !m.group(2).isEmpty() ? Math.min(data.length-1L, Long.parseLong(m.group(2))) : data.length-1L;
+                    if (start >= 0 && start <= end && end < data.length) {
+                        int length = (int)(end - start + 1);
+                        headers.put("Content-Range", "bytes " + start + "-" + end + "/" + data.length);
+                        headers.put("Content-Length", String.valueOf(length));
+                        return new WebResourceResponse(mime, null, 206, "Partial Content", headers,
+                                new ByteArrayInputStream(data, (int)start, length));
+                    }
+                }
+            } catch (NumberFormatException ignored) {}
+            headers.put("Content-Range", "bytes */" + data.length);
+            return new WebResourceResponse(mime, null, 416, "Range Not Satisfiable", headers, new ByteArrayInputStream(new byte[0]));
+        } catch (IOException e) { return blocked(); }
+    }
+
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
     public final class AgriBridge {
