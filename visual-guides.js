@@ -11,7 +11,7 @@
  ["खेत में किसान","Farmer in a field"],["गेहूं की विकसित होती जड़ें","Developing wheat roots"],["गेहूं की सिंचाई","Wheat field irrigation"],
  ["धान के पौधे","Rice plants"],["मिट्टी का नमूना","Soil sampling"],["मिट्टी जाँच प्रयोगशाला","Soil testing laboratory"],
  ["ड्रिप पाइप से गिरती बूँद","Water droplet from a drip emitter"],["हाथ में मिट्टी","Soil held in a hand"],["फसल के पत्ते देखते किसान","Farmer observing crop leaves"],
- ["धान की बनती बाली","Developing rice panicles"],["ड्रिप फिल्टर और पाइप","Drip filter and pipe fittings"],["टमाटर के स्वस्थ फल","Healthy tomato fruit"],
+ ["धान की बाली का सामान्य चित्र","Illustrative rice panicles (not an exact stage indicator)"],["ड्रिप फिल्टर और पाइप","Drip filter and pipe fittings"],["टमाटर के स्वस्थ फल","Healthy tomato fruit"],
  ["मिट्टी ढकती हरी फसल","Green cover crop covering soil"],["मक्का की फसल","Maize crop"],["सरसों के फूल","Mustard flowers"],
  ["तैयार कम्पोस्ट","Mature compost"],["सब्ज़ियों की कतारें","Vegetable garden"],["डेयरी पशु","Dairy cattle"]
  ];

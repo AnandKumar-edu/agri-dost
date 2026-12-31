@@ -25,7 +25,7 @@
   stop();current=null;index=0;guide.hidden=true;
   video.pause();
   if(video.hasAttribute("src")){video.removeAttribute("src");video.load();}
-  videoDetails.open=false;videoDetails.hidden=true;
+  video.preload="none";videoDetails.open=false;videoDetails.hidden=true;
  }
  $("visualPrev").onclick=()=>{if(current&&index>0){stop();index--;render();}};
  $("visualNext").onclick=()=>{if(current&&index<current.steps.length-1){stop();index++;render();}};
@@ -40,6 +40,7 @@
   if(!videoDetails.open){video.pause();return;}
   stop();
   if(current?.video&&!video.hasAttribute("src")){
+   video.preload="metadata";
    const canMP4=video.canPlayType('video/mp4; codecs="avc1.42E01E"');
    video.src=canMP4?current.video:current.video.replace(/\.mp4$/,".webm");
   }
