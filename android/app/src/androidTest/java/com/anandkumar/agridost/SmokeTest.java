@@ -145,8 +145,11 @@ public class SmokeTest {
                 }catch(Exception e){throw new AssertionError(e);}
             });
             Intent result=new Intent().setData(uri.get()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            IntentFilter pickerFilter=new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);
+            pickerFilter.addCategory(Intent.CATEGORY_OPENABLE);
+            pickerFilter.addDataType("image/*");
             Instrumentation.ActivityMonitor monitor=instrumentation.addMonitor(
-                new IntentFilter(Intent.ACTION_OPEN_DOCUMENT),new Instrumentation.ActivityResult(Activity.RESULT_OK,result),true);
+                pickerFilter,new Instrumentation.ActivityResult(Activity.RESULT_OK,result),true);
             try{
                 assertTrue(MainActivity.supportedCropImage("image/png"));
                 assertFalse(MainActivity.supportedCropImage("image/svg+xml"));
@@ -157,7 +160,7 @@ public class SmokeTest {
                     if("true".equals(js(scenario,"!document.getElementById('scanCanvas').hidden && !document.getElementById('scanPixels').hidden"))){loaded=true;break;}
                     Thread.sleep(200);
                 }
-                assertTrue("Native crop photo preview did not load",loaded);
+                assertTrue("Native crop photo preview did not load; picker hits="+monitor.getHits()+"; status="+js(scenario,"document.getElementById('scanStatus').textContent"),loaded);
                 assertTrue("Gallery intent not launched",monitor.getHits()>0);
                 assertTrue(js(scenario,"document.getElementById('scanColorBars').textContent").contains("100%"));
                 js(scenario,"document.getElementById('scanCrop').value='rice';document.getElementById('scanSymptom').value='brown';document.getElementById('scanCheck').click();true");

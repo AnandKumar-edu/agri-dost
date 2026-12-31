@@ -72,7 +72,9 @@
   if(result.kind!=="local"||!result.sourceChecked){assessment=null;$("scanResult").hidden=true;return;}
   const answer=window.agriLanguage()==="en"?result.answerEn:result.answerHi;
   $("scanAdvice").textContent=(assessment.specific?"":t("scanFallback")+" ")+answer;
-  $("scanSource").textContent=result.source;
+  $("scanSource").textContent=result.source.split(" — https://")[0].replace(/^Source-checked summary — /,"");
+  const link=$("scanSourceLink");link.hidden=!result.sourceUrl;
+  if(result.sourceUrl)link.href=result.sourceUrl;
  }
  $("scanCheck").onclick=()=>{
   assessment=core.guidance($("scanCrop").value,$("scanSymptom").value);
