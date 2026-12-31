@@ -13,5 +13,7 @@ gradle :app:assembleDebug
 ```
 APK: app/build/outputs/apk/debug/app-debug.apk.
 The GitHub Android workflow builds a debug-signed demo APK and runs emulator
-instrumentation. It is not a production-signed Play Store release; previous
+instrumentation on Android 15 (API 35), including the edge-to-edge safe area.
+V4.0.1 positions the WebView outside status/navigation bars, cutouts and the
+keyboard; range text is spoken naturally without changing the displayed answer. It is not a production-signed Play Store release; previous
 unrelated APKs may use another signing key or application ID.

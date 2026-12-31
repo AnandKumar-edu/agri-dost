@@ -78,7 +78,7 @@ test("native Android bridge voice callback, TTS and share use returned answer",a
   await s.ctx.ask();
   const answer=s.get("answerText").textContent;
   s.get("speakBtn").onclick();
-  assert.deepEqual(calls[1],["speak",answer]);
+  assert.deepEqual(calls[1],["speak",answer.replace("2-3","2 से 3")]);
   s.get("question").value="Changed draft";
   s.get("shareBtn").onclick();
   assert.match(calls[2][1],/Sawal: धान में यूरिया कब डालें\?/);
@@ -122,6 +122,47 @@ test("native speech receives English locale for reviewed answer",async()=>{
   s.ctx.window.agriNativeVoiceResult("When to irrigate wheat?");
   await s.ctx.ask();
   s.get("speakBtn").onclick();
-  assert.match(speech[0],/21–25 days/);
+  assert.match(speech[0],/21 to 25 days/);
+  assert.match(s.get("answerText").textContent,/21–25 days/);
   assert.equal(speech[1],"en-IN");
+});
+
+test("Hindi native speech pronounces wheat irrigation range without changing displayed answer",async()=>{
+  let spoken,shared;
+  const s=sandbox({bridge:{speak(t,l){spoken=[t,l];},share(t){shared=t;}}});
+  s.ctx.window.agriLanguage=()=>"hi";
+  s.get("question").value="गेहूं को पहला पानी कब देना चाहिए?";
+  await s.ctx.ask();
+  const answer=s.get("answerText").textContent;
+  assert.match(answer,/21–25 दिन/);
+  s.get("speakBtn").onclick();
+  assert.match(spoken[0],/21 से 25 दिन/);
+  assert.equal(spoken[1],"hi-IN");
+  assert.equal(s.get("answerText").textContent,answer);
+  s.get("shareBtn").onclick();
+  assert.ok(shared.includes(answer));
+});
+test("speech normalizes multiple ranges, decimals, Devanagari digits; preserves dates and minus expressions",()=>{
+  let spoken;
+  const s=sandbox({bridge:{speak(t){spoken=t;}}});
+  s.ctx.window.agriLanguage=()=>"hi";
+  const raw="21–25 दिन, २-३ हफ्ते, pH 6.5–7.5; 2026-12-30, -5, 7 − 3, 7 - 3";
+  s.ctx.document.dispatchEvent(new s.ctx.CustomEvent("agri:answered",{detail:{question:"q",answer:raw,result:{kind:"local"}}}));
+  s.get("speakBtn").onclick();
+  assert.equal(spoken,"21 से 25 दिन, २ से ३ हफ्ते, pH 6.5 से 7.5; 2026-12-30, -5, 7 − 3, 7 - 3");
+});
+test("browser speech synthesis receives the same normalized English range",async()=>{
+  let spoken;
+  const s=sandbox();
+  s.ctx.window.agriLanguage=()=>"en";
+  s.ctx.SpeechSynthesisUtterance=function(text){this.text=text;};
+  s.ctx.window.SpeechSynthesisUtterance=s.ctx.SpeechSynthesisUtterance;
+  s.ctx.speechSynthesis={cancel(){},speak(u){spoken=u;}};
+  s.ctx.window.speechSynthesis=s.ctx.speechSynthesis;
+  s.get("question").value="When to irrigate wheat?";
+  await s.ctx.ask();
+  s.get("speakBtn").onclick();
+  assert.match(spoken.text,/21 to 25 days/);
+  assert.equal(spoken.lang,"en-IN");
+  assert.match(s.get("answerText").textContent,/21–25 days/);
 });

@@ -38,12 +38,19 @@
     try {r.start();$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");} catch {reset();alert("Voice input shuru nahi hua.");}
   };
   let latest=null;
+  // Convert only numeric ranges in speech. Keep UI, diary, sharing and source text
+  // unchanged; do not rewrite dates, negative numbers or true minus signs (−).
+  const speechText=(text,language)=>text.replace(
+    /(^|[^\p{L}\p{N}.,+\-–—−])([0-9०-९]+(?:[.,][0-9०-९]+)?)(?:[ \t]*[–—][ \t]*|-)([0-9०-९]+(?:[.,][0-9०-९]+)?)(?![\p{L}\p{N}]|[.,][0-9०-९]|[-–—−][0-9०-९])/gu,
+    (_match,prefix,start,end)=>prefix+start+(language==="en-IN"?" to ":" से ")+end
+  );
   $("speakBtn").onclick=()=>{
     if(!latest)return;
     const speechLang=window.agriLanguage?.()==="en"&&(latest.result?.answerEn||latest.result?.kind==="online")&&!/\p{Script=Devanagari}/u.test(latest.answer)?"en-IN":"hi-IN";
-    if(bridge && typeof bridge.speak==="function"){try{bridge.speak(latest.answer,speechLang);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
+    const spoken=speechText(latest.answer,speechLang);
+    if(bridge && typeof bridge.speak==="function"){try{bridge.speak(spoken,speechLang);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){alert("Is browser me jawab sunne ki suvidha nahi hai.");return;}
-    const u=new SpeechSynthesisUtterance(latest.answer);u.lang=speechLang;u.rate=0.95;
+    const u=new SpeechSynthesisUtterance(spoken);u.lang=speechLang;u.rate=0.95;
     speechSynthesis.cancel();speechSynthesis.speak(u);
   };
   $("shareBtn").onclick=()=>{

@@ -1,6 +1,10 @@
 package com.anandkumar.agridost;
 import static org.junit.Assert.*;
 import android.webkit.WebView;
+import android.graphics.Insets;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
@@ -16,9 +20,7 @@ public class SmokeTest {
         AtomicReference<String> result=new AtomicReference<>();
         CountDownLatch done=new CountDownLatch(1);
         scenario.onActivity(a -> {
-            // Content view holds the WebView; locate it by child rather than by generated ID.
-            android.view.ViewGroup root=a.findViewById(android.R.id.content);
-            WebView web=(WebView)root.getChildAt(0);
+            WebView web=a.findViewById(R.id.agri_webview);
             web.evaluateJavascript(script,value->{result.set(value);done.countDown();});
         });
         assertTrue("JavaScript callback timed out",done.await(10,TimeUnit.SECONDS));
@@ -44,6 +46,29 @@ public class SmokeTest {
                 Thread.sleep(250);
             }
             fail("Hindi answer failed");
+        }
+    }
+    @Test public void contentRespectsSystemBarsAndCutout() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            ready(scenario);
+            if(Build.VERSION.SDK_INT >= 30) scenario.onActivity(a -> {
+                View container=a.findViewById(R.id.agri_content);
+                WebView web=a.findViewById(R.id.agri_webview);
+                WindowInsets rootInsets=a.getWindow().getDecorView().getRootWindowInsets();
+                assertNotNull(rootInsets);
+                Insets safe=rootInsets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                assertTrue("Status bar must have a top inset",safe.top>0);
+                int[] parent=new int[2], child=new int[2];
+                container.getLocationOnScreen(parent);
+                web.getLocationOnScreen(child);
+                assertEquals("Top safe area",safe.top,container.getPaddingTop());
+                assertTrue("WebView must start below the status bar",child[1]>=parent[1]+safe.top);
+                assertTrue("WebView must end above navigation bar",
+                        child[1]+web.getHeight()<=parent[1]+container.getHeight()-safe.bottom);
+                assertTrue("WebView must respect side cutouts",child[0]>=parent[0]+safe.left &&
+                        child[0]+web.getWidth()<=parent[0]+container.getWidth()-safe.right);
+            });
         }
     }
     @Test public void invalidAcreage() throws Exception {

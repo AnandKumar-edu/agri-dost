@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +17,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.view.ViewGroup;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import org.json.JSONObject;
@@ -43,14 +46,32 @@ public final class MainActivity extends Activity {
         if (state != null) exportPending = state.getBoolean("exportPending");
         if (!exportPending) pendingDiary().delete();
         web = new WebView(this);
-        setContentView(web);
-        web.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            }
-            return insets;
-        });
+        web.setId(R.id.agri_webview);
+        // Insets belong to the native parent, not WebView's internal scrolling content.
+        // This physically positions and measures the WebView below status bars/cutouts
+        // and above navigation bars/the keyboard on edge-to-edge Android versions.
+        FrameLayout content = new FrameLayout(this);
+        content.setId(R.id.agri_content);
+        content.setBackgroundColor(Color.rgb(243, 248, 239));
+        content.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            content.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets keyboard = insets.getInsets(WindowInsets.Type.ime());
+                view.setPadding(Math.max(bars.left, keyboard.left),
+                        Math.max(bars.top, keyboard.top),
+                        Math.max(bars.right, keyboard.right),
+                        Math.max(bars.bottom, keyboard.bottom));
+                // Parent owns these insets; do not apply them again inside WebView.
+                return WindowInsets.CONSUMED;
+            });
+        }
+        // Android 6–10 use the regular framework-managed content area.
+        setContentView(content);
+        content.requestApplyInsets();
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
