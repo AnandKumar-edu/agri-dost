@@ -33,12 +33,12 @@ test("fertilizer mass balance",()=>{
   const r=qa.fertilizer({acre:2,n:48,p:20});assert.equal(r.error,undefined);
   assert.ok(Math.abs(r.dap*0.46-40)<1e-9);assert.ok(Math.abs(r.urea*0.46+r.dap*0.18-96)<1e-9);
 });
-function sandbox({stored={},endpoint="",fetch,bridge}={}){
+function sandbox({stored={},endpoint="",fetch,bridge,recognition}={}){
   let events=[],elements=new Map(),listeners={},openArgs;
   function element(){return {value:"",textContent:"",hidden:true,disabled:false,readOnly:false,style:{},children:[],attrs:{},handlers:{},addEventListener(ev,fn){(this.handlers[ev]??=[]).push(fn);},setAttribute(k,v){this.attrs[k]=v;},focus(){},appendChild(c){this.children.push(c);},replaceChildren(){this.children=[];},classList:{dark:false,contains(){return this.dark;},add(){this.dark=true;},toggle(){return this.dark=!this.dark;}}};}
   const get=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
   const document={getElementById:get,querySelectorAll:()=>[],body:element(),createElement:element,addEventListener(k,f){(listeners[k]??=[]).push(f);},dispatchEvent(e){events.push(e);(listeners[e.type]||[]).forEach(f=>f(e));}};
-  const window={AGRI_API_URL:endpoint,AgriAndroid:bridge,open(...args){openArgs=args;}};
+  const window={AGRI_API_URL:endpoint,AgriAndroid:bridge,SpeechRecognition:recognition,open(...args){openArgs=args;}};
   const ctx=vm.createContext({window,document,AgriQA:qa,AgriData:data,AbortController,setTimeout,clearTimeout,fetch,matchMedia:()=>({matches:false}),alert(){},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}},localStorage:{getItem:k=>stored[k]??null,setItem:(k,v)=>stored[k]=v}});
   for(const f of ["app.js","features.js","animations.js"])vm.runInContext(fs.readFileSync(path.join(ROOT,f),"utf8"),ctx);
   return{get,ctx,stored,events,getShare:()=>openArgs};
@@ -73,12 +73,10 @@ test("native Android bridge voice callback, TTS and share use returned answer",a
   const s=sandbox({bridge:{recognize(){calls.push(["voice"]);},speak(t){calls.push(["speak",t]);},share(t){calls.push(["share",t]);}}});
   s.get("voiceBtn").onclick();
   assert.deepEqual(calls[0],["voice"]);
-  s.ctx.window.agriNativeVoiceResult("धान में यूरिया कब डालें?");
+  await s.ctx.window.agriNativeVoiceResult("धान में यूरिया कब डालें?");
   assert.equal(s.get("question").value,"धान में यूरिया कब डालें?");
-  await s.ctx.ask();
   const answer=s.get("answerText").textContent;
-  s.get("speakBtn").onclick();
-  assert.deepEqual(calls[1],["speak",answer]);
+  assert.deepEqual(calls[1],["speak",answer.replace("2-3","2 से 3")]);
   s.get("question").value="Changed draft";
   s.get("shareBtn").onclick();
   assert.match(calls[2][1],/Sawal: धान में यूरिया कब डालें\?/);
@@ -119,9 +117,128 @@ test("native speech receives English locale for reviewed answer",async()=>{
   s.ctx.window.agriLanguage=()=>"en";
   s.get("voiceBtn").onclick();
   assert.equal(recognized,"en-IN");
-  s.ctx.window.agriNativeVoiceResult("When to irrigate wheat?");
+  await s.ctx.window.agriNativeVoiceResult("When to irrigate wheat?");
+  assert.match(speech[0],/21 to 25 days/);
+  assert.match(s.get("answerText").textContent,/21–25 days/);
+  assert.equal(speech[1],"en-IN");
+});
+
+test("Hindi native speech pronounces wheat irrigation range without changing displayed answer",async()=>{
+  let spoken,shared;
+  const s=sandbox({bridge:{speak(t,l){spoken=[t,l];},share(t){shared=t;}}});
+  s.ctx.window.agriLanguage=()=>"hi";
+  s.get("question").value="गेहूं को पहला पानी कब देना चाहिए?";
+  await s.ctx.ask();
+  const answer=s.get("answerText").textContent;
+  assert.match(answer,/21–25 दिन/);
+  s.get("speakBtn").onclick();
+  assert.match(spoken[0],/21 से 25 दिन/);
+  assert.equal(spoken[1],"hi-IN");
+  assert.equal(s.get("answerText").textContent,answer);
+  s.get("shareBtn").onclick();
+  assert.ok(shared.includes(answer));
+});
+test("speech normalizes multiple ranges, decimals, Devanagari digits; preserves dates and minus expressions",()=>{
+  let spoken;
+  const s=sandbox({bridge:{speak(t){spoken=t;}}});
+  s.ctx.window.agriLanguage=()=>"hi";
+  const raw="21–25 दिन, २-३ हफ्ते, pH 6.5–7.5; 2026-12-30, -5, 7 − 3, 7 - 3";
+  s.ctx.document.dispatchEvent(new s.ctx.CustomEvent("agri:answered",{detail:{question:"q",answer:raw,result:{kind:"local"}}}));
+  s.get("speakBtn").onclick();
+  assert.equal(spoken,"21 से 25 दिन, २ से ३ हफ्ते, pH 6.5 से 7.5; 2026-12-30, -5, 7 − 3, 7 - 3");
+});
+test("browser speech synthesis receives the same normalized English range",async()=>{
+  let spoken;
+  const s=sandbox();
+  s.ctx.window.agriLanguage=()=>"en";
+  s.ctx.SpeechSynthesisUtterance=function(text){this.text=text;};
+  s.ctx.window.SpeechSynthesisUtterance=s.ctx.SpeechSynthesisUtterance;
+  s.ctx.speechSynthesis={getVoices(){return [{name:"Local English",lang:"en-IN",localService:true}]},cancel(){},speak(u){spoken=u;}};
+  s.ctx.window.speechSynthesis=s.ctx.speechSynthesis;
+  s.get("question").value="When to irrigate wheat?";
   await s.ctx.ask();
   s.get("speakBtn").onclick();
-  assert.match(speech[0],/21–25 days/);
-  assert.equal(speech[1],"en-IN");
+  assert.match(spoken.text,/21 to 25 days/);
+  assert.equal(spoken.lang,"en-IN");
+  assert.match(s.get("answerText").textContent,/21–25 days/);
+});
+
+test("voice submission speaks exactly once; duplicate or canceled native callbacks are ignored",async()=>{
+  const calls=[];
+  const s=sandbox({bridge:{recognize(){},speak(...args){calls.push(args)},stopSpeaking(){}}});
+  s.ctx.window.agriLanguage=()=>"hi";
+  s.get("voiceBtn").onclick();
+  await s.ctx.window.agriNativeVoiceResult("  गेहूं को पहला पानी कब देना चाहिए?  ");
+  assert.equal(calls.length,1);
+  assert.match(calls[0][0],/21 से 25 दिन/);
+  assert.equal(calls[0][2],false);
+  assert.equal(s.events.filter(e=>e.type==="agri:answered").length,1);
+  await s.ctx.window.agriNativeVoiceResult("duplicate");
+  s.get("voiceBtn").onclick();
+  await s.ctx.window.agriNativeVoiceResult("   ");
+  assert.equal(calls.length,1);
+  assert.equal(s.events.filter(e=>e.type==="agri:answered").length,1);
+});
+test("typed questions are silent; enhanced voice is opt-in and playback can stop",async()=>{
+  const calls=[];let stops=0;
+  const s=sandbox({bridge:{recognize(){},speak(...args){calls.push(args)},stopSpeaking(){stops++}}});
+  s.get("question").value="Gehu ko pehla pani kab dein?";
+  await s.ctx.ask();
+  assert.equal(calls.length,0);
+  assert.equal(s.get("enhancedVoice").checked,false);
+  s.get("enhancedVoice").checked=true;s.get("enhancedVoice").onchange();
+  s.get("speakBtn").onclick();
+  assert.equal(calls[0][2],true);
+  assert.equal(s.stored.agriEnhancedVoice,"1");
+  assert.equal(s.get("speakBtn").attrs["aria-pressed"],"true");
+  s.get("speakBtn").onclick();
+  assert.equal(stops,1);
+  assert.equal(s.get("speakBtn").attrs["aria-pressed"],"false");
+  s.ctx.window.agriNativeSpeechState(calls[0][3],"error"); // stale callback ignored
+  assert.equal(s.get("speechStatus").textContent,"");
+});
+test("browser voice waits for final recognition end and speaks automatically",async()=>{
+  let recog,spoken;
+  function Recognition(){recog=this;this.start=()=>{};this.abort=()=>{}}
+  const s=sandbox({recognition:Recognition});
+  s.ctx.window.agriLanguage=()=>"en";
+  s.ctx.SpeechSynthesisUtterance=function(text){this.text=text;};
+  s.ctx.window.SpeechSynthesisUtterance=s.ctx.SpeechSynthesisUtterance;
+  s.ctx.speechSynthesis={getVoices(){return [{name:"Local",lang:"en-IN",localService:true},{name:"Neural",lang:"en-IN",localService:false}]},cancel(){},speak(u){spoken=u;}};
+  s.ctx.window.speechSynthesis=s.ctx.speechSynthesis;
+  s.get("voiceBtn").onclick();
+  recog.onresult({results:[Object.assign([{transcript:"When to irrigate wheat?"}],{isFinal:true})]});
+  assert.equal(s.events.filter(e=>e.type==="agri:answered").length,0);
+  await recog.onend();
+  assert.match(spoken.text,/21 to 25 days/);
+  assert.equal(spoken.voice.name,"Local");
+  assert.equal(s.events.filter(e=>e.type==="agri:answered").length,1);
+  spoken.onend();
+  assert.equal(s.get("speakBtn").attrs["aria-pressed"],"false");
+  await recog.onend();
+  assert.equal(s.events.filter(e=>e.type==="agri:answered").length,1);
+});
+test("browser recognition failure does not submit a partial question",async()=>{
+  let recog;
+  function Recognition(){recog=this;this.start=()=>{}}
+  const s=sandbox({recognition:Recognition});
+  s.get("voiceBtn").onclick();
+  recog.onresult({results:[Object.assign([{transcript:"partial"}],{isFinal:false})]});
+  recog.onerror();await recog.onend();
+  assert.equal(s.events.filter(e=>e.type==="agri:answered").length,0);
+});
+test("network browser voice is opt-in and synthesis error retries local voice",async()=>{
+  const spoken=[];const s=sandbox();
+  s.ctx.window.agriLanguage=()=>"en";
+  s.ctx.SpeechSynthesisUtterance=function(text){this.text=text;};
+  s.ctx.window.SpeechSynthesisUtterance=s.ctx.SpeechSynthesisUtterance;
+  s.ctx.window.speechSynthesis={getVoices(){return [{name:"Local",lang:"en-IN",localService:true},{name:"Neural",lang:"en-IN",localService:false}]},cancel(){},speak(u){spoken.push(u)}};
+  s.get("enhancedVoice").checked=true;s.get("enhancedVoice").onchange();
+  s.get("question").value="When to irrigate wheat?";await s.ctx.ask();
+  s.get("speakBtn").onclick();
+  assert.equal(spoken[0].voice.name,"Neural");
+  spoken[0].onerror();
+  assert.equal(spoken[1].voice.name,"Local");
+  spoken[1].onend();
+  assert.equal(s.get("speakBtn").attrs["aria-pressed"],"false");
 });

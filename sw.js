@@ -1,5 +1,5 @@
 /* Versioned app-shell cache: no questions, field notes, model calls or external resources cached. */
-const CACHE="agri-dost-shell-v4.0.1";
+const CACHE="agri-dost-shell-v4.0.3";
 const SHELL=["./index.html","./style.css","./api-config.js","./data.js","./qa-engine.js","./app.js","./features.js","./workspace.js","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
 const URLS=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener("install",event=>event.waitUntil((async()=>{

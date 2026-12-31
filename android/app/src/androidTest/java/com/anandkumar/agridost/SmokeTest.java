@@ -1,6 +1,17 @@
 package com.anandkumar.agridost;
 import static org.junit.Assert.*;
 import android.webkit.WebView;
+import android.graphics.Insets;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+import android.speech.tts.Voice;
+import android.speech.tts.TextToSpeech;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
@@ -16,9 +27,7 @@ public class SmokeTest {
         AtomicReference<String> result=new AtomicReference<>();
         CountDownLatch done=new CountDownLatch(1);
         scenario.onActivity(a -> {
-            // Content view holds the WebView; locate it by child rather than by generated ID.
-            android.view.ViewGroup root=a.findViewById(android.R.id.content);
-            WebView web=(WebView)root.getChildAt(0);
+            WebView web=a.findViewById(R.id.agri_webview);
             web.evaluateJavascript(script,value->{result.set(value);done.countDown();});
         });
         assertTrue("JavaScript callback timed out",done.await(10,TimeUnit.SECONDS));
@@ -37,7 +46,7 @@ public class SmokeTest {
             ready(scenario);
             assertEquals("83",js(scenario,"AgriData.rows.length"));
             assertEquals("300",js(scenario,"AgriData.adaptedQuestions.length"));
-            assertEquals("true",js(scenario,"typeof AgriAndroid.recognize==='function' && typeof AgriAndroid.speak==='function' && typeof AgriAndroid.share==='function' && typeof AgriAndroid.exportDiary==='function'"));
+            assertEquals("true",js(scenario,"typeof AgriAndroid.recognize==='function' && typeof AgriAndroid.speak==='function' && typeof AgriAndroid.stopSpeaking==='function' && typeof AgriAndroid.share==='function' && typeof AgriAndroid.exportDiary==='function'"));
             js(scenario,"document.getElementById('question').value='गेहूं को पहला पानी कब देना चाहिए?';document.getElementById('askBtn').click();true");
             for(int i=0;i<40;i++){
                 if(js(scenario,"document.getElementById('sourceText').textContent").contains("Gehu ko pehla pani"))return;
@@ -45,6 +54,48 @@ public class SmokeTest {
             }
             fail("Hindi answer failed");
         }
+    }
+    @Test public void contentRespectsSystemBarsAndCutout() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            ready(scenario);
+            if(Build.VERSION.SDK_INT >= 30) scenario.onActivity(a -> {
+                View container=a.findViewById(R.id.agri_content);
+                WebView web=a.findViewById(R.id.agri_webview);
+                WindowInsets rootInsets=a.getWindow().getDecorView().getRootWindowInsets();
+                assertNotNull(rootInsets);
+                Insets safe=rootInsets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                assertTrue("Status bar must have a top inset",safe.top>0);
+                int[] parent=new int[2], child=new int[2];
+                container.getLocationOnScreen(parent);
+                web.getLocationOnScreen(child);
+                assertEquals("Top safe area",safe.top,container.getPaddingTop());
+                assertTrue("WebView must start below the status bar",child[1]>=parent[1]+safe.top);
+                assertTrue("WebView must end above navigation bar",
+                        child[1]+web.getHeight()<=parent[1]+container.getHeight()-safe.bottom);
+                assertTrue("WebView must respect side cutouts",child[0]>=parent[0]+safe.left &&
+                        child[0]+web.getWidth()<=parent[0]+container.getWidth()-safe.right);
+            });
+        }
+    }
+    @Test public void ranksInstalledVoicesAndExcludesNetworkByDefault() {
+        Locale hi = Locale.forLanguageTag("hi-IN");
+        Voice low = new Voice("low", hi, Voice.QUALITY_LOW, Voice.LATENCY_LOW, false, Collections.emptySet());
+        Voice high = new Voice("high", hi, Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, Collections.emptySet());
+        Voice cloud = new Voice("cloud", hi, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_HIGH, true, Collections.emptySet());
+        Voice absent = new Voice("missing", hi, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false,
+                Collections.singleton(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
+        Voice english = new Voice("en", Locale.US, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, Collections.emptySet());
+        HashSet<Voice> voices = new HashSet<>(Arrays.asList(low, high, cloud, absent, english));
+        assertEquals(Arrays.asList(high, low), SpeechVoices.ranked(voices, hi, false));
+        assertEquals(Arrays.asList(cloud, high, low), SpeechVoices.ranked(voices, hi, true));
+    }
+    @Test public void speechPhrasesPreserveTextAndSplitLongAnswers() {
+        String text = "Water according to soil moisture. Confirm with your local expert.";
+        List<String> phrases=SpeechVoices.phrases(text, Locale.ENGLISH, 32);
+        assertTrue(phrases.size() >= 2);
+        assertEquals(text,String.join(" ",phrases));
+        for(String phrase:phrases) assertTrue(phrase.length()<=32);
     }
     @Test public void invalidAcreage() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){

@@ -4,11 +4,14 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -16,6 +19,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.view.ViewGroup;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import org.json.JSONObject;
@@ -28,6 +33,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.List;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -37,20 +43,51 @@ public final class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady, voicePending, exportPending;
+    private SpeechJob speechJob;
+    private long speechSerial;
+    private static final class SpeechJob {
+        final String token;
+        final Locale locale;
+        final List<String> phrases;
+        int index;
+        String utteranceId;
+        boolean networkVoice;
+        SpeechJob(String token, Locale locale, List<String> phrases) {
+            this.token = token; this.locale = locale; this.phrases = phrases;
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) exportPending = state.getBoolean("exportPending");
         if (!exportPending) pendingDiary().delete();
         web = new WebView(this);
-        setContentView(web);
-        web.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            }
-            return insets;
-        });
+        web.setId(R.id.agri_webview);
+        // Insets belong to the native parent, not WebView's internal scrolling content.
+        // This physically positions and measures the WebView below status bars/cutouts
+        // and above navigation bars/the keyboard on edge-to-edge Android versions.
+        FrameLayout content = new FrameLayout(this);
+        content.setId(R.id.agri_content);
+        content.setBackgroundColor(Color.rgb(243, 248, 239));
+        content.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            content.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets keyboard = insets.getInsets(WindowInsets.Type.ime());
+                view.setPadding(Math.max(bars.left, keyboard.left),
+                        Math.max(bars.top, keyboard.top),
+                        Math.max(bars.right, keyboard.right),
+                        Math.max(bars.bottom, keyboard.bottom));
+                // Parent owns these insets; do not apply them again inside WebView.
+                return WindowInsets.CONSUMED;
+            });
+        }
+        // Android 6–10 use the regular framework-managed content area.
+        setContentView(content);
+        content.requestApplyInsets();
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -104,7 +141,10 @@ public final class MainActivity extends Activity {
 
     public final class AgriBridge {
         @JavascriptInterface public void recognize(String language) { runOnUiThread(() -> MainActivity.this.recognize(language)); }
-        @JavascriptInterface public void speak(String text, String language) { runOnUiThread(() -> MainActivity.this.speak(text, language)); }
+        @JavascriptInterface public void speak(String text, String language, boolean enhanced, String token) {
+            runOnUiThread(() -> MainActivity.this.speak(text, language, enhanced, token));
+        }
+        @JavascriptInterface public void stopSpeaking() { runOnUiThread(MainActivity.this::stopSpeech); }
         @JavascriptInterface public void exportDiary(String json, String filename) { runOnUiThread(() -> MainActivity.this.exportDiary(json, filename)); }
         @JavascriptInterface public void share(String text) { runOnUiThread(() -> MainActivity.this.share(text)); }
     }
@@ -115,6 +155,7 @@ public final class MainActivity extends Activity {
 
     private void recognize(String language) {
         if (voicePending) return;
+        stopSpeech();
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage(language));
@@ -147,17 +188,99 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("window.agriNativeVoiceResult && window.agriNativeVoiceResult(" +
                 JSONObject.quote(text) + ")", null);
     }
-    private void speak(String text, String language) {
-        if (text == null || text.trim().isEmpty()) return;
-        if (!ttsReady || tts == null) { toast("Text-to-speech service is not ready."); return; }
-        int status = tts.setLanguage(Locale.forLanguageTag(speechLanguage(language)));
-        if (status == TextToSpeech.LANG_MISSING_DATA || status == TextToSpeech.LANG_NOT_SUPPORTED) {
-            toast("Voice is not installed. Enable the selected language in Android speech settings.");
+    private void notifySpeech(String token, String state) {
+        if (web != null) web.evaluateJavascript("window.agriNativeSpeechState && window.agriNativeSpeechState(" +
+                JSONObject.quote(token) + "," + JSONObject.quote(state) + ")", null);
+    }
+
+    private void stopSpeech() {
+        // Clear the active job before stopping: delayed callbacks from it must be ignored.
+        speechJob = null;
+        if (tts != null) tts.stop();
+    }
+
+    private Voice selectVoice(Locale locale, boolean enhanced) {
+        for (Voice voice : SpeechVoices.ranked(tts.getVoices(), locale, enhanced)) {
+            if (tts.setVoice(voice) == TextToSpeech.SUCCESS) {
+                Voice selected = tts.getVoice();
+                if (SpeechVoices.usable(selected, locale, enhanced)) return selected;
+            }
+        }
+        // Some engines expose a language default only after setLanguage.
+        int status = tts.setLanguage(locale);
+        Voice selected = tts.getVoice();
+        if (status != TextToSpeech.LANG_MISSING_DATA && status != TextToSpeech.LANG_NOT_SUPPORTED
+                && SpeechVoices.usable(selected, locale, enhanced)) return selected;
+        return null;
+    }
+
+    private void speak(String text, String language, boolean enhanced, String token) {
+        if (token == null || token.length() > 32) return;
+        stopSpeech();
+        if (text == null || text.trim().isEmpty() || text.length() > 20000 || !ttsReady || tts == null) {
+            notifySpeech(token, "error");
             return;
         }
-        tts.setSpeechRate(0.95f);
-        int length = Math.min(text.length(), TextToSpeech.getMaxSpeechInputLength());
-        tts.speak(text.substring(0, length), TextToSpeech.QUEUE_FLUSH, null, "agri-answer");
+        Locale locale = Locale.forLanguageTag(speechLanguage(language));
+        List<String> phrases = SpeechVoices.phrases(text, locale,
+                Math.min(1000, TextToSpeech.getMaxSpeechInputLength()));
+        if (phrases.isEmpty()) { notifySpeech(token, "error"); return; }
+        Voice voice = selectVoice(locale, enhanced);
+        if (voice == null) { notifySpeech(token, "error"); return; }
+        SpeechJob job = new SpeechJob(token, locale, phrases);
+        job.networkVoice = voice.isNetworkConnectionRequired();
+        speechJob = job;
+        tts.setSpeechRate(0.91f);
+        tts.setPitch(1.0f);
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String utteranceId) {}
+            @Override public void onDone(String utteranceId) {
+                runOnUiThread(() -> speechFinished(utteranceId, false));
+            }
+            @Override public void onError(String utteranceId) {
+                runOnUiThread(() -> speechFinished(utteranceId, true));
+            }
+            @Override public void onError(String utteranceId, int errorCode) {
+                runOnUiThread(() -> speechFinished(utteranceId, true));
+            }
+        });
+        if (enhanced && !job.networkVoice) notifySpeech(token, "fallback");
+        speakPhrase(job, false);
+    }
+
+    private void speakPhrase(SpeechJob job, boolean pause) {
+        if (speechJob != job || tts == null) return;
+        job.utteranceId = "agri-" + (++speechSerial);
+        if (pause) tts.playSilentUtterance(180, TextToSpeech.QUEUE_ADD, "pause-" + speechSerial);
+        int result = tts.speak(job.phrases.get(job.index), pause ? TextToSpeech.QUEUE_ADD :
+                TextToSpeech.QUEUE_FLUSH, null, job.utteranceId);
+        if (result == TextToSpeech.ERROR) speechFinished(job.utteranceId, true);
+    }
+
+    private void speechFinished(String utteranceId, boolean failed) {
+        SpeechJob job = speechJob;
+        if (job == null || !utteranceId.equals(job.utteranceId)) return;
+        if (failed) {
+            // Retry the failed sentence with an installed local voice, not the entire response.
+            if (job.networkVoice) {
+                Voice local = selectVoice(job.locale, false);
+                if (local != null && !local.isNetworkConnectionRequired()) {
+                    job.networkVoice = false;
+                    notifySpeech(job.token, "fallback");
+                    speakPhrase(job, false);
+                    return;
+                }
+            }
+            speechJob = null;
+            notifySpeech(job.token, "error");
+            return;
+        }
+        if (++job.index < job.phrases.size()) {
+            speakPhrase(job, true);
+        } else {
+            speechJob = null;
+            notifySpeech(job.token, "done");
+        }
     }
     private File pendingDiary() {
         return new File(getCacheDir(), "pending-field-diary.json");
@@ -226,7 +349,7 @@ public final class MainActivity extends Activity {
         catch (ActivityNotFoundException e) { toast("No sharing app is installed."); }
     }
     @Override protected void onDestroy() {
-        if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
+        if (tts != null) { stopSpeech(); tts.shutdown(); tts = null; }
         if (web != null) { web.removeJavascriptInterface("AgriAndroid"); web.stopLoading(); web.destroy(); web = null; }
         super.onDestroy();
     }

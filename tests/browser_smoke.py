@@ -65,7 +65,7 @@ with sync_playwright() as p:
  assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
  # Simulate the Android JS bridge; large diary exports must be complete JSON, not truncated share text.
  native=browser.new_context()
- native.add_init_script("""window.AgriAndroid={exportDiary:(content,name)=>window.exportedDiary={content,name}};
+ native.add_init_script("""window.AgriAndroid={exportDiary:(content,name)=>window.exportedDiary={content,name},recognize:()=>{},speak:(text,language,enhanced,token)=>window.spokenAnswer={text,language,enhanced,token},stopSpeaking:()=>{}};
  localStorage.setItem('agriFieldNotes',JSON.stringify(Array.from({length:100},(_,i)=>({id:String(i),crop:'Wheat',date:'2026-12-30',text:'Observation '.repeat(100)}))));""")
  n=native.new_page()
  n.goto('http://127.0.0.1:8765/index.html')
@@ -73,5 +73,13 @@ with sync_playwright() as p:
  exported=n.evaluate('window.exportedDiary')
  assert len(exported['content'])>8000 and len(json.loads(exported['content'])['notes'])==100
  assert exported['name'].endswith('.json')
+ n.locator('#voiceBtn').click()
+ n.evaluate("window.agriNativeVoiceResult('गेहूं को पहला पानी कब देना चाहिए?')")
+ n.wait_for_function('window.spokenAnswer !== undefined')
+ assert '21 से 25 दिन' in n.evaluate('window.spokenAnswer.text')
+ assert '21–25 दिन' in n.locator('#answerText').inner_text()
+ assert n.evaluate('window.spokenAnswer.enhanced') is False
+ n.locator('#speakBtn').click()
+ assert n.locator('#speakBtn').get_attribute('aria-pressed')=='false'
  print('PASS: offline reload, mobile layout, Hindi→English translation, 2 diary records, export, persistence, deletion, calculator, safety, unknown questions, sources, dark mode, no page errors.')
  browser.close()

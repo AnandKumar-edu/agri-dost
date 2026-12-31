@@ -47,10 +47,12 @@ window.agriRefreshAnswer=()=>{
   lastAnswer.answer=text;
   document.dispatchEvent(new CustomEvent("agri:answerLanguage",{detail:lastAnswer}));
 };
-async function ask(){
+async function ask(options={}){
   if(busy) return;
   const q=$("question").value.trim();
   if(!q||q.length>500){$("question").focus();return;}
+  const voice=options?.voice===true;
+  document.dispatchEvent(new CustomEvent("agri:asking",{detail:{voice}}));
   setBusy(true);
   $("answerBox").hidden=false;
   $("answerText").textContent=tr("loading","Soch raha hun...");
@@ -70,7 +72,7 @@ async function ask(){
     if(local) result={...local,source:local.source+" — online API unavailable"};
   } finally {
     if(!result) result={kind:"none",answer:"Jawab nahi mil saka. Phir try karein.",source:"Error"};
-    lastAnswer={question:q,answer:renderAnswer(result),source:result.source,result};
+    lastAnswer={question:q,answer:renderAnswer(result),source:result.source,result,voice};
     setBusy(false);
     document.dispatchEvent(new CustomEvent("agri:answered",{detail:lastAnswer}));
   }
