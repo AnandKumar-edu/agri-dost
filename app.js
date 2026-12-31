@@ -7,7 +7,7 @@ let busy=false;
 
 async function onlineAnswer(question){
   const endpoint=window.AGRI_API_URL;
-  if(!endpoint) return null;
+  if(!endpoint||window.AgriAndroid) return null;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),10000);
   try {
@@ -15,6 +15,7 @@ async function onlineAnswer(question){
     if(!res.ok) throw Error("API "+res.status);
     const data=await res.json();
     if(typeof data.answer!=="string"||!data.answer.trim()) throw Error("Empty answer");
+    if(data.kind==="safety") return {kind:"safety",answer:data.answer.trim(),answerHi:data.answerHi,answerEn:data.answerEn,source:"Safety guard — pesticide rate/mix withheld"};
     return {kind:"online",answer:data.answer.trim(),source:"Adaption AI — verify local farming advice"};
   } finally {clearTimeout(timeout);}
 }
@@ -59,13 +60,14 @@ async function ask(){
   $("answerNext").textContent="";
   $("answerNotice").textContent="";
   let result;
-  const local=localAnswer(q);
+  let local;
   try {
+    local=localAnswer(q);
     // Never send blocked pesticide-dose/mix prompts to an optional online model.
     result=local.kind==="safety"?local:await onlineAnswer(q);
     if(!result) result=local;
   } catch(e) {
-    result={...local,source:local.source+" — online API unavailable"};
+    if(local) result={...local,source:local.source+" — online API unavailable"};
   } finally {
     if(!result) result={kind:"none",answer:"Jawab nahi mil saka. Phir try karein.",source:"Error"};
     lastAnswer={question:q,answer:renderAnswer(result),source:result.source,result};

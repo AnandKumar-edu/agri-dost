@@ -33,9 +33,15 @@ with sync_playwright() as p:
  page.locator('#acreInput').fill('2');page.locator('#nInput').fill('48');page.locator('#pInput').fill('20');page.locator('#calcBtn').click()
  assert 'Urea 174.7' in page.locator('#calcOut').inner_text(),page.locator('#calcOut').inner_text()
  page.locator('#acreInput').fill('-2');page.locator('#calcBtn').click()
- assert 'Acre 0 se bada' in page.locator('#calcOut').inner_text()
+ assert 'Area must be above 0' in page.locator('#calcOut').inner_text()
+ page.locator('#langBtn').click()
+ assert 'एकड़ 0 से बड़ा' in page.locator('#calcOut').inner_text()
+ page.locator('#langBtn').click()
  page.locator('#question').fill('How much pesticide dose to mix?');page.locator('#askBtn').click()
  assert page.locator('#answerKind').inner_text()=='Safety limit'
+ page.locator('#question').fill('कितना कीटनाशक डालें?');page.locator('#askBtn').click()
+ assert page.locator('#answerKind').inner_text()=='Safety limit'
+ assert 'not safe' in page.locator('#answerText').inner_text()
  page.locator('#question').fill('Dhan me fall armyworm');page.locator('#askBtn').click()
  assert page.locator('#answerKind').inner_text() not in ['Source-checked','Local authored']
  page.locator('#darkBtn').click()
@@ -57,5 +63,15 @@ with sync_playwright() as p:
  m.goto('http://127.0.0.1:8765/index.html')
  m.screenshot(path='agri-mobile.png',full_page=True)
  assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ # Simulate the Android JS bridge; large diary exports must be complete JSON, not truncated share text.
+ native=browser.new_context()
+ native.add_init_script("""window.AgriAndroid={exportDiary:(content,name)=>window.exportedDiary={content,name}};
+ localStorage.setItem('agriFieldNotes',JSON.stringify(Array.from({length:100},(_,i)=>({id:String(i),crop:'Wheat',date:'2026-12-30',text:'Observation '.repeat(100)}))));""")
+ n=native.new_page()
+ n.goto('http://127.0.0.1:8765/index.html')
+ n.locator('#exportNotes').click()
+ exported=n.evaluate('window.exportedDiary')
+ assert len(exported['content'])>8000 and len(json.loads(exported['content'])['notes'])==100
+ assert exported['name'].endswith('.json')
  print('PASS: offline reload, mobile layout, Hindi→English translation, 2 diary records, export, persistence, deletion, calculator, safety, unknown questions, sources, dark mode, no page errors.')
  browser.close()

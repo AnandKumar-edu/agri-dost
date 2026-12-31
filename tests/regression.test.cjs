@@ -21,7 +21,7 @@ const expected=[
  ["चावल की रोपाई कब करें?","Dhan ki ropai"]
 ];
 for(const [question,match] of expected)test("retrieval: "+question,()=>{const r=lookup(question);assert.equal(r.kind,"local");assert.ok(r.matchedQuestion.startsWith(match),r.source);});
-for(const question of ["Dhan me fall armyworm","Gehu ki price kya hai?","Which fertilizer for mango tree?","How to repair a computer?","Tomato leaf curl disease","Dhan me pani kab dein?","PM Kisan eligibility","hi"])test("no unsafe guess: "+question,()=>assert.notEqual(lookup(question).kind,"local"));
+for(const question of ["Dhan me fall armyworm","Gehu ki price kya hai?","Which fertilizer for mango tree?","How to repair a computer?","Tomato leaf curl disease","Dhan me pani kab dein?","PM Kisan eligibility","hi","what to do for wheat first irrigation not","what is wheat first irrigation for barley"])test("no unsafe guess: "+question,()=>assert.notEqual(lookup(question).kind,"local"));
 test("adapted-only question is not served as unreviewed advice",()=>{
   const q="Heavy metals soil se remove karne ka tarika kya hai?";
   assert.equal(lookup(q).kind,"review");assert.equal(lookup(q).matchedQuestion,q);
@@ -89,4 +89,39 @@ test("three source-checked summaries preserve provenance",()=>{
   for(const q of ["Drip irrigation se paani ki bachat kaise karein?","Tomato mein blossom end rot kyun hota hai?","Cover crops soil erosion ko kaise rokti hain?"]){
     assert.match(lookup(q).source,/Source-checked summary — .*https:\/\//);
   }
+});
+
+test("pesticide safety guard does not contact configured API",async()=>{
+  let calls=0;
+  const s=sandbox({endpoint:"https://example.invalid/api/ask",fetch:async()=>{calls++;throw Error("unexpected network request");}});
+  s.get("question").value="कितना कीटनाशक डालें?";
+  await s.ctx.ask();
+  assert.equal(calls,0);
+  assert.equal(s.events.find(e=>e.type==="agri:answered").detail.result.kind,"safety");
+});
+test("native app never calls optional network backend",async()=>{
+  let calls=0;
+  const s=sandbox({bridge:{},endpoint:"https://example.invalid/api/ask",fetch:async()=>{calls++;throw Error("unexpected network request");}});
+  s.get("question").value="Gehu ko pehla pani kab dein?";
+  await s.ctx.ask();
+  assert.equal(calls,0);
+  assert.match(s.get("answerText").textContent,/Pehla pani/);
+});
+test("server safety response remains labelled safety in browser",async()=>{
+  const s=sandbox({endpoint:"https://example.invalid/api/ask",fetch:async()=>({ok:true,json:async()=>({kind:"safety",answer:"Confirm with KVK."})})});
+  s.get("question").value="Gehu ko pehla pani kab dein?";
+  await s.ctx.ask();
+  assert.equal(s.events.find(e=>e.type==="agri:answered").detail.result.kind,"safety");
+});
+test("native speech receives English locale for reviewed answer",async()=>{
+  let recognized,speech;
+  const s=sandbox({bridge:{recognize(l){recognized=l;},speak(t,l){speech=[t,l];}}});
+  s.ctx.window.agriLanguage=()=>"en";
+  s.get("voiceBtn").onclick();
+  assert.equal(recognized,"en-IN");
+  s.ctx.window.agriNativeVoiceResult("When to irrigate wheat?");
+  await s.ctx.ask();
+  s.get("speakBtn").onclick();
+  assert.match(speech[0],/21–25 days/);
+  assert.equal(speech[1],"en-IN");
 });

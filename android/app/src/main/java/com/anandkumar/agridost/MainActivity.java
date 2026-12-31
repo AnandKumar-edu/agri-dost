@@ -20,19 +20,28 @@ import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
-    private static final int VOICE = 41;
+    private static final int VOICE = 41, EXPORT_DIARY = 42;
+    private static final int MAX_DIARY_BYTES = 2_000_000;
     private WebView web;
     private TextToSpeech tts;
-    private boolean ttsReady, voicePending;
+    private boolean ttsReady, voicePending, exportPending;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) exportPending = state.getBoolean("exportPending");
+        if (!exportPending) pendingDiary().delete();
         web = new WebView(this);
         setContentView(web);
         web.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -94,17 +103,22 @@ public final class MainActivity extends Activity {
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
     public final class AgriBridge {
-        @JavascriptInterface public void recognize() { runOnUiThread(MainActivity.this::recognize); }
-        @JavascriptInterface public void speak(String text) { runOnUiThread(() -> MainActivity.this.speak(text)); }
+        @JavascriptInterface public void recognize(String language) { runOnUiThread(() -> MainActivity.this.recognize(language)); }
+        @JavascriptInterface public void speak(String text, String language) { runOnUiThread(() -> MainActivity.this.speak(text, language)); }
+        @JavascriptInterface public void exportDiary(String json, String filename) { runOnUiThread(() -> MainActivity.this.exportDiary(json, filename)); }
         @JavascriptInterface public void share(String text) { runOnUiThread(() -> MainActivity.this.share(text)); }
     }
 
-    private void recognize() {
+    private static String speechLanguage(String language) {
+        return "en-IN".equals(language) ? "en-IN" : "hi-IN";
+    }
+
+    private void recognize(String language) {
         if (voicePending) return;
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Apna kheti ka sawal boliye");
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage(language));
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "en-IN".equals(speechLanguage(language)) ? "Speak your farming question" : "Apna kheti ka sawal boliye");
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
         try {
             voicePending = true;
@@ -117,6 +131,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == EXPORT_DIARY) {
+            completeDiaryExport(result, data);
+            return;
+        }
         if (request != VOICE) return;
         voicePending = false;
         ArrayList<String> results = result == RESULT_OK && data != null
@@ -129,18 +147,76 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("window.agriNativeVoiceResult && window.agriNativeVoiceResult(" +
                 JSONObject.quote(text) + ")", null);
     }
-    private void speak(String text) {
+    private void speak(String text, String language) {
         if (text == null || text.trim().isEmpty()) return;
         if (!ttsReady || tts == null) { toast("Text-to-speech service is not ready."); return; }
-        int status = tts.setLanguage(Locale.forLanguageTag("hi-IN"));
+        int status = tts.setLanguage(Locale.forLanguageTag(speechLanguage(language)));
         if (status == TextToSpeech.LANG_MISSING_DATA || status == TextToSpeech.LANG_NOT_SUPPORTED) {
-            toast("Hindi voice is not installed. Enable Hindi in Android speech settings.");
+            toast("Voice is not installed. Enable the selected language in Android speech settings.");
             return;
         }
         tts.setSpeechRate(0.95f);
         int length = Math.min(text.length(), TextToSpeech.getMaxSpeechInputLength());
         tts.speak(text.substring(0, length), TextToSpeech.QUEUE_FLUSH, null, "agri-answer");
     }
+    private File pendingDiary() {
+        return new File(getCacheDir(), "pending-field-diary.json");
+    }
+
+    private void exportDiary(String json, String filename) {
+        if (exportPending) return;
+        if (json == null || json.isEmpty() || json.length() > MAX_DIARY_BYTES) {
+            toast("Diary is too large to export.");
+            return;
+        }
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_DIARY_BYTES) {
+            toast("Diary is too large to export.");
+            return;
+        }
+        try {
+            try (FileOutputStream output = new FileOutputStream(pendingDiary())) {
+                output.write(bytes);
+            }
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, filename != null && filename.matches("Agri_Dost_Field_Diary_[0-9-]+\\.json")
+                    ? filename : "Agri_Dost_Field_Diary.json");
+            exportPending = true;
+            startActivityForResult(intent, EXPORT_DIARY);
+        } catch (IOException | ActivityNotFoundException | SecurityException e) {
+            exportPending = false;
+            pendingDiary().delete();
+            toast("Could not open the diary export picker.");
+        }
+    }
+
+    private void completeDiaryExport(int result, Intent data) {
+        exportPending = false;
+        File pending = pendingDiary();
+        try {
+            if (result != RESULT_OK || data == null || data.getData() == null) return;
+            try (FileInputStream input = new FileInputStream(pending);
+                 OutputStream output = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (output == null) throw new IOException("Missing output stream");
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            }
+            toast("Diary exported.");
+        } catch (IOException | SecurityException e) {
+            toast("Could not save the diary file.");
+        } finally {
+            pending.delete();
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("exportPending", exportPending);
+        super.onSaveInstanceState(state);
+    }
+
     private void share(String text) {
         if (text == null || text.trim().isEmpty()) return;
         Intent intent = new Intent(Intent.ACTION_SEND);

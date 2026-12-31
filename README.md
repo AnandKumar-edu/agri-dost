@@ -3,6 +3,7 @@
 [Live demo](https://anandkumar-edu.github.io/agri-dost/) · [Hackathon pitch and demo script](docs/HACKATHON.md) · [Model readiness](docs/adaption-integration.md)
 
 ## V4.0 hackathon edition
+- Reliability patch: localized validation tests, improved chemical guard and crop matching, complete Android diary file export, English/Hindi native speech selection, and refreshed offline cache.
 - Hindi-first / English interface, reviewed language variants for key demo answers, clear provenance and explicit abstention. Other answers remain in Hindi/Hinglish.
 - Installable browser PWA with a versioned offline app-shell cache; Android bundles local assets.
 - Private field diary, answer saving, export, history clearing, soil-test calculator, crop calendar, voice and share where supported. No account or telemetry.
@@ -80,7 +81,7 @@ python3 -m http.server 8000
 
 1. Set `ADAPTION_API_KEY`, `ADAPTION_API_URL` (HTTPS), `ADAPTION_MODEL`,
    `AGRI_ALLOWED_ORIGIN` (for local testing, `http://localhost:8000`), and
-   optionally `AGRI_REQUESTS_PER_MINUTE` and `PORT` in **server environment variables**.
+   optionally `AGRI_REQUESTS_PER_MINUTE`, `AGRI_REQUESTS_PER_DAY` and `PORT` in **server environment variables**.
 2. Run `node server/api.mjs`. Set `window.AGRI_API_URL` in `api-config.js`
    to your backend's public endpoint, e.g. local `http://localhost:8787/api/ask`.
 3. For GitHub Pages, deploy the backend independently over HTTPS and set the

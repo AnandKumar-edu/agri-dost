@@ -13,16 +13,19 @@
     put("agriDark",dark?"1":"0");
   };
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  let recognition=null;
+  let recognition=null,nativePending=false;
   const bridge=window.AgriAndroid;
   window.agriNativeVoiceResult=transcript=>{
+    nativePending=false;
     $("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");
     if(typeof transcript==="string" && transcript && !$("question").readOnly) $("question").value=transcript.slice(0,500);
   };
   $("voiceBtn").onclick=()=>{
     if(bridge && typeof bridge.recognize==="function"){
+      if(nativePending)return;
+      nativePending=true;
       $("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");
-      try {bridge.recognize();} catch {window.agriNativeVoiceResult("");alert("Voice input shuru nahi hua.");}
+      try {bridge.recognize(window.agriLanguage?.()==="en"?"en-IN":"hi-IN");} catch {window.agriNativeVoiceResult("");alert("Voice input shuru nahi hua.");}
       return;
     }
     if(!SR){$("voiceStatus").textContent=tr("voiceUnavailable","Is browser me voice input nahi hai. Chrome try karein.");return;}
@@ -37,9 +40,10 @@
   let latest=null;
   $("speakBtn").onclick=()=>{
     if(!latest)return;
-    if(bridge && typeof bridge.speak==="function"){try{bridge.speak(latest.answer);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
+    const speechLang=window.agriLanguage?.()==="en"&&(latest.result?.answerEn||latest.result?.kind==="online")&&!/\p{Script=Devanagari}/u.test(latest.answer)?"en-IN":"hi-IN";
+    if(bridge && typeof bridge.speak==="function"){try{bridge.speak(latest.answer,speechLang);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){alert("Is browser me jawab sunne ki suvidha nahi hai.");return;}
-    const u=new SpeechSynthesisUtterance(latest.answer);u.lang=window.agriLanguage?.()==="en"&&latest.result?.answerEn?"en-IN":"hi-IN";u.rate=0.95;
+    const u=new SpeechSynthesisUtterance(latest.answer);u.lang=speechLang;u.rate=0.95;
     speechSynthesis.cancel();speechSynthesis.speak(u);
   };
   $("shareBtn").onclick=()=>{
