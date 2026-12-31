@@ -49,7 +49,18 @@ public class SmokeTest {
             assertEquals("true",js(scenario,"typeof AgriAndroid.recognize==='function' && typeof AgriAndroid.speak==='function' && typeof AgriAndroid.stopSpeaking==='function' && typeof AgriAndroid.share==='function' && typeof AgriAndroid.exportDiary==='function'"));
             js(scenario,"document.getElementById('question').value='गेहूं को पहला पानी कब देना चाहिए?';document.getElementById('askBtn').click();true");
             for(int i=0;i<40;i++){
-                if(js(scenario,"document.getElementById('sourceText').textContent").contains("Gehu ko pehla pani"))return;
+                if(js(scenario,"document.getElementById('sourceText').textContent").contains("Gehu ko pehla pani")){
+                    assertEquals("true",js(scenario,"!document.getElementById('visualGuide').hidden"));
+                    assertEquals("1 / 3",js(scenario,"document.getElementById('visualCount').textContent"));
+                    js(scenario,"window.mediaLoaded=false;fetch('media/farm-1.webp').then(r=>r.ok?r.blob():null).then(b=>window.mediaLoaded=!!b&&b.size>0);true");
+                    boolean loaded=false;
+                    for(int j=0;j<20;j++){
+                        if("true".equals(js(scenario,"window.mediaLoaded"))){loaded=true;break;}
+                        Thread.sleep(200);
+                    }
+                    assertTrue("Bundled guide image failed to load",loaded);
+                    return;
+                }
                 Thread.sleep(250);
             }
             fail("Hindi answer failed");

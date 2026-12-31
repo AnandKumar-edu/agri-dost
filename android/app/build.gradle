@@ -7,8 +7,8 @@ android {
         applicationId 'com.anandkumar.agridost'
         minSdk 23
         targetSdk 35
-        versionCode 402
-        versionName '4.0.2'
+        versionCode 410
+        versionName '4.1.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     compileOptions {
@@ -22,7 +22,8 @@ def prepareAgriAssets = tasks.register('prepareAgriAssets', Sync) {
     from(rootWeb) {
         include 'index.html', 'style.css', 'animations.css', 'animations.js', 'api-config.js',
                 'data.js', 'qa-engine.js', 'app.js', 'features.js', 'workspace.js',
-                'manifest.webmanifest', 'icon-192.png', 'icon-512.png'
+                'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+                'visual-guides.js', 'visual-ui.js', 'media/**'
     }
     into layout.buildDirectory.dir('generated/agriAssets')
 }

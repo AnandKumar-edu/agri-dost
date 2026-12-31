@@ -1,9 +1,9 @@
 name: Browser and offline PWA tests
 on:
   push:
-    paths: ['*.js', '*.html', '*.css', '*.webmanifest', 'icon-*.png', 'tests/browser_smoke.py', '.github/workflows/browser.yml']
+    paths: ['*.js', '*.html', '*.css', '*.webmanifest', 'icon-*.png', 'media/**', 'tests/browser_smoke.py', '.github/workflows/browser.yml']
   pull_request:
-    paths: ['*.js', '*.html', '*.css', '*.webmanifest', 'icon-*.png', 'tests/browser_smoke.py', '.github/workflows/browser.yml']
+    paths: ['*.js', '*.html', '*.css', '*.webmanifest', 'icon-*.png', 'media/**', 'tests/browser_smoke.py', '.github/workflows/browser.yml']
   workflow_dispatch:
 permissions:
   contents: read

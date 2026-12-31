@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
-import json
+import json,os
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+ browser=p.chromium.launch(headless=True,args=['--no-sandbox'],executable_path=os.getenv('CHROMIUM_PATH'))
  context=browser.new_context(viewport={"width":1440,"height":1000},accept_downloads=True)
  page=context.new_page()
  errors=[]
@@ -15,9 +15,17 @@ with sync_playwright() as p:
  assert '21–25' in page.locator('#answerText').inner_text()
  assert page.locator('#sourceLink').is_visible()
  assert page.locator('#answerKind').inner_text()=='स्रोत से जाँचा'
+ assert page.locator('#visualGuide').is_visible()
+ assert page.locator('#visualCount').inner_text()=='1 / 3'
+ assert 'जड़' in page.locator('#visualStepTitle').inner_text()
+ page.locator('#visualNext').click()
+ assert page.locator('#visualCount').inner_text()=='2 / 3'
+ page.locator('#visualPrev').click()
+ assert page.locator('#visualCount').inner_text()=='1 / 3'
  page.locator('#langBtn').click()
  assert 'Better questions' in page.locator('h1').inner_text()
  assert '21–25 days' in page.locator('#answerText').inner_text()
+ assert 'root' in page.locator('#visualStepTitle').inner_text().lower()
  page.locator('#saveAnswerBtn').click()
  assert 'wheat' in page.locator('#notesList').inner_text().lower()
  page.locator('#noteCrop').fill('Wheat')
@@ -39,8 +47,10 @@ with sync_playwright() as p:
  page.locator('#langBtn').click()
  page.locator('#question').fill('How much pesticide dose to mix?');page.locator('#askBtn').click()
  assert page.locator('#answerKind').inner_text()=='Safety limit'
+ assert not page.locator('#visualGuide').is_visible()
  page.locator('#question').fill('कितना कीटनाशक डालें?');page.locator('#askBtn').click()
  assert page.locator('#answerKind').inner_text()=='Safety limit'
+ assert not page.locator('#visualGuide').is_visible()
  assert 'not safe' in page.locator('#answerText').inner_text()
  page.locator('#question').fill('Dhan me fall armyworm');page.locator('#askBtn').click()
  assert page.locator('#answerKind').inner_text() not in ['Source-checked','Local authored']
@@ -54,6 +64,16 @@ with sync_playwright() as p:
  page.locator('#question').fill('Mitti test kyun karwayein?')
  page.locator('#askBtn').click()
  assert 'soil test' in page.locator('#answerText').inner_text().lower()
+ assert page.locator('#visualGuide').is_visible()
+ assert page.evaluate("caches.match('./media/farm-4.webp').then(r=>!!r)")
+ page.locator('#question').fill('Drip irrigation ka fayda kya hai?')
+ page.locator('#askBtn').click()
+ assert page.locator('#visualVideo').is_visible()
+ page.locator('#visualVideo summary').click()
+ assert page.locator('#guideVideo').get_attribute('src') in ['media/drip-guide.mp4','media/drip-guide.webm']
+ page.wait_for_function("document.getElementById('guideVideo').readyState>=1")
+ assert page.locator('#guideVideo').evaluate('v=>v.duration')>=8
+ assert page.evaluate("fetch('./media/drip-guide.mp4',{headers:{Range:'bytes=0-99'}}).then(r=>r.status)") == 206
  assert 'offline' in page.locator('#connectionStatus').inner_text().lower()
  page.locator('#notesList li').first.locator('button').click()
  assert page.locator('#notesList li').count()==1
@@ -62,6 +82,11 @@ with sync_playwright() as p:
  m=mobile.new_page()
  m.goto('http://127.0.0.1:8765/index.html')
  m.screenshot(path='agri-mobile.png',full_page=True)
+ m.locator('.topic-card').first.click()
+ assert m.locator('#visualGuide').is_visible()
+ m.locator('#visualNext').click()
+ assert m.locator('#visualCount').inner_text()=='2 / 3'
+ m.screenshot(path='agri-visual-mobile.png',full_page=True)
  assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
  # Simulate the Android JS bridge; large diary exports must be complete JSON, not truncated share text.
  native=browser.new_context()

@@ -20,7 +20,7 @@
   const enhanced=$("enhancedVoice");
   enhanced.checked=get("agriEnhancedVoice","0")==="1";
   enhanced.onchange=()=>{put("agriEnhancedVoice",enhanced.checked?"1":"0");stopPlayback();};
-  const resetVoice=()=>{$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");};
+  const resetVoice=()=>{$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");$("voiceBtn").setAttribute("aria-pressed","false");};
   function submitVoice(transcript){
     if(typeof transcript!=="string"||$("question").readOnly)return;
     const question=transcript.trim().slice(0,500);
@@ -39,6 +39,7 @@
     $("voiceStatus").textContent="";
     if(bridge && typeof bridge.recognize==="function"){
       nativePending=true;
+      $("voiceBtn").setAttribute("aria-pressed","true");
       $("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");
       try {bridge.recognize(window.agriLanguage?.()==="en"?"en-IN":"hi-IN");}
       catch {nativePending=false;resetVoice();$("voiceStatus").textContent=tr("voiceError","Voice input could not start.");}
@@ -56,7 +57,7 @@
     };
     r.onerror=()=>{if(recognition!==r)return;reset();$("voiceStatus").textContent=tr("voiceError","Awaaz samajh nahi aayi, phir try karein.");};
     r.onend=()=>{if(recognition!==r)return;reset();return submitVoice(transcript);};
-    try {r.start();$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");}
+    try {r.start();$("voiceBtn").setAttribute("aria-pressed","true");$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");}
     catch {reset();$("voiceStatus").textContent=tr("voiceError","Voice input could not start.");}
   };
   // Convert only numeric ranges in speech. Keep the displayed/shared answer intact.

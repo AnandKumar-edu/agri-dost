@@ -17,3 +17,9 @@ instrumentation on Android 15 (API 35), including the edge-to-edge safe area.
 V4.0.1 positions the WebView outside status/navigation bars, cutouts and the
 keyboard; range text is spoken naturally without changing the displayed answer. It is not a production-signed Play Store release; previous
 unrelated APKs may use another signing key or application ID.
+
+
+### V4.1 visual learning experience
+- Compact question-first screen, topic photo cards, accessible navigation and reduced-motion support. Voice auto-submit and offline speech remain unchanged.
+- 18 AI-generated illustrative farming photos, stored as WebP in `media/`. Seven source-checked Q&A entries have bilingual slide-by-slide guides; other recognized local topics receive a contextual picture when a relevant asset exists. Unknown, online, training-only and safety-blocked answers receive no procedure.
+- The optional nine-second silent drip-irrigation picture video (MP4) is built from the same illustrations, not field footage. Images/video are educational context only, not diagnosis. No additional network access, account or media service is necessary. PWA and Android both bundle media, with local byte-range support for video seeking.

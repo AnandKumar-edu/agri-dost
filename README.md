@@ -200,3 +200,7 @@ product label padhein aur apne area ke krishi adhikari / KVK se confirm karein.
   clips (kisan, app, fertilizer calculator, sunset family) stitched together
   with Hindi female voiceover, ~40 seconds, 1280×720.
 - Live app: https://anandkumar-edu.github.io/agri-dost/
+
+
+### Visual guides (v4.1.0)
+The question-first interface uses compressed bundled AI-generated agriculture illustrations, bilingual step navigation and an optional silent drip-irrigation picture video. The seven source-checked local answers have curated visual steps that paraphrase the existing answer, not additional agronomic prescriptions. Relevant authored answers may receive a contextual photo. Uncertain, online and safety-blocked results do not receive instructional images. All media stays offline, and reduced-motion settings are respected.

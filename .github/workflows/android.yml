@@ -8,6 +8,7 @@ on:
       - '*.css'
       - '*.webmanifest'
       - 'icon-*.png'
+      - 'media/**'
       - '.github/workflows/android.yml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - '*.css'
       - '*.webmanifest'
       - 'icon-*.png'
+      - 'media/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 permissions:
@@ -44,11 +46,11 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
           mkdir -p apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Agri_Dost_V4.0.2_Debug.apk
-          (cd apk && sha256sum Agri_Dost_V4.0.2_Debug.apk > SHA256SUMS.txt)
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Agri_Dost_V4.1.0_Debug.apk
+          (cd apk && sha256sum Agri_Dost_V4.1.0_Debug.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Agri_Dost_V4.0.2_APK
+          name: Agri_Dost_V4.1.0_APK
           path: apk/
           if-no-files-found: error
           retention-days: 30
