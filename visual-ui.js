@@ -66,12 +66,13 @@
  video.addEventListener("play",stop);
  ["loadedmetadata","timeupdate","seeked","ended"].forEach(event=>video.addEventListener(event,videoCaption));
  document.addEventListener("visibilitychange",()=>{if(document.hidden){stop();video.pause();}});
+ document.addEventListener("agri:view",e=>{if(e.detail.previous==="ask"&&e.detail.view!=="ask"){stop();video.pause();}});
  document.addEventListener("agri:asking",clear);
  document.addEventListener("agri:answered",e=>{
   current=AgriVisual.resolve(e.detail.result,AgriQA);index=0;
   if(current){videoDetails.hidden=!current.video;render();}
   // The answer is immediately after the question, not below unrelated sections.
-  if(window.innerWidth<=800)$("answerBox").scrollIntoView({behavior:reduced()?"instant":"smooth",block:"start"});
+  if(window.innerWidth<=800&&!$("ask").hidden)$("answerBox").scrollIntoView({behavior:reduced()?"instant":"smooth",block:"start"});
  });
  document.addEventListener("agri:answerLanguage",()=>{if(current){stop();render();}});
  document.addEventListener("agri:language",playLabel);

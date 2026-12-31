@@ -27,3 +27,9 @@ unrelated APKs may use another signing key or application ID.
 
 ### V4.2.0
 Question-matched context illustrations for all 83 local Q&A rows, six optional silent offline video guides covering seven source-checked rows, and synchronized Hindi/English video captions. The native asset loader serves byte ranges only for the named bundled media, preserving the offline and no-external-requests guarantees.
+
+### V4.3.0
+Farmer-first navigation, home voice entry, personal farm dashboard, local
+bookmarks, user-dated in-app tasks and optional larger text. Android asset
+bundle includes both new offline modules. Existing Android speech and safe-area
+handling are retained.

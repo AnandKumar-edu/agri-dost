@@ -136,6 +136,12 @@
       resetVoice();
     }
   });
+  document.addEventListener("agri:view",event=>{
+    if(event.detail.previous!=="ask"||event.detail.view==="ask")return;
+    stopPlayback();nativePending=false;
+    if(recognition){const active=recognition;recognition=null;try{active.abort();}catch{}}
+    resetVoice();
+  });
   $("shareBtn").onclick=()=>{
     if(!latest)return;
     const msg="🌾 Agri Dost salah\nSawal: "+latest.question+"\nJawab: "+latest.answer+"\nSource: "+latest.source+"\nhttps://anandkumar-edu.github.io/agri-dost/";
@@ -149,7 +155,7 @@
     const list=$("historyList");list.replaceChildren();
     for(const item of hist.length?hist.slice(0,8):["Abhi koi sawal nahi"]){
       const li=document.createElement("li");
-      if(hist.length){const b=document.createElement("button");b.type="button";b.textContent=item;b.onclick=()=>{if(!$("question").readOnly){$("question").value=item;$("question").focus();ask();}};li.appendChild(b);}else{li.textContent=tr("noHistory","Abhi koi sawal nahi");}list.appendChild(li);
+      if(hist.length){const b=document.createElement("button");b.type="button";b.textContent=item;b.onclick=()=>{if(!$("question").readOnly){window.agriNavigate?.("ask");$("question").value=item;$("question").focus();ask();}};li.appendChild(b);}else{li.textContent=tr("noHistory","Abhi koi sawal nahi");}list.appendChild(li);
     }
   }
   renderHist();
@@ -161,7 +167,7 @@
     latest=event.detail;
     const q=latest.question;
     hist=[q,...hist.filter(x=>x!==q)].slice(0,20);put("agriHistory",JSON.stringify(hist));renderHist();
-    if(latest.voice===true)speakAnswer(latest);
+    if(latest.voice===true&&(!window.agriNavigate||!document.getElementById("ask")?.hidden))speakAnswer(latest);
   });
   const calcErrors={
     "Kheth aur mitti-test ke N aur P₂O₅ target bharein.":{hi:"खेत का आकार और मिट्टी जाँच के N व P₂O₅ लक्ष्य भरें।",en:"Enter field area and soil-test N and P₂O₅ targets."},

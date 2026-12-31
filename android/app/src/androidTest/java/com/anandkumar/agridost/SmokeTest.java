@@ -36,7 +36,7 @@ public class SmokeTest {
     }
     private void ready(ActivityScenario<MainActivity> scenario) throws Exception {
         for(int i=0;i<60;i++){
-            if("true".equals(js(scenario,"typeof AgriQA==='object' && typeof AgriData==='object' && typeof window.agriLanguage==='function' && !!document.querySelector('#askBtn')")))return;
+            if("true".equals(js(scenario,"typeof AgriQA==='object' && typeof AgriData==='object' && typeof window.agriLanguage==='function' && typeof window.agriNavigate==='function' && !!document.querySelector('#askBtn')")))return;
             Thread.sleep(250);
         }
         fail("Bundled web assets did not load");
@@ -47,7 +47,7 @@ public class SmokeTest {
             assertEquals("83",js(scenario,"AgriData.rows.length"));
             assertEquals("300",js(scenario,"AgriData.adaptedQuestions.length"));
             assertEquals("true",js(scenario,"typeof AgriAndroid.recognize==='function' && typeof AgriAndroid.speak==='function' && typeof AgriAndroid.stopSpeaking==='function' && typeof AgriAndroid.share==='function' && typeof AgriAndroid.exportDiary==='function'"));
-            js(scenario,"document.getElementById('question').value='गेहूं को पहला पानी कब देना चाहिए?';document.getElementById('askBtn').click();true");
+            js(scenario,"window.agriNavigate('ask');document.getElementById('question').value='गेहूं को पहला पानी कब देना चाहिए?';document.getElementById('askBtn').click();true");
             for(int i=0;i<40;i++){
                 if(js(scenario,"document.getElementById('sourceText').textContent").contains("Gehu ko pehla pani")){
                     assertEquals("true",js(scenario,"!document.getElementById('visualGuide').hidden"));
@@ -116,11 +116,23 @@ public class SmokeTest {
         assertEquals(text,String.join(" ",phrases));
         for(String phrase:phrases) assertTrue(phrase.length()<=32);
     }
+    @Test public void farmDashboardAndOfflineNavigation() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            ready(scenario);
+            assertEquals("true",js(scenario,"!document.getElementById('home').hidden"));
+            js(scenario,"window.agriNavigate('profile');document.getElementById('profileCrop').value='Wheat';document.getElementById('profileArea').value='2.5';document.getElementById('farmForm').requestSubmit();window.agriNavigate('home');true");
+            assertEquals("Wheat",js(scenario,"document.getElementById('farmCrop').textContent"));
+            assertEquals("2.5",js(scenario,"document.getElementById('farmArea').textContent"));
+            assertEquals("true",js(scenario,"JSON.parse(localStorage.getItem('agriFarmProfileV1')).crop==='Wheat'"));
+            js(scenario,"document.getElementById('askFarm').click();true");
+            assertEquals("true",js(scenario,"!document.getElementById('ask').hidden && document.getElementById('question').value==='Wheat '"));
+        }
+    }
     @Test public void invalidAcreage() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ready(scenario);
             js(scenario,"if(window.agriLanguage()!=='hi')document.getElementById('langBtn').click();true");
-            String answer=js(scenario,"document.getElementById('acreInput').value='-2';document.getElementById('nInput').value='48';document.getElementById('pInput').value='20';document.getElementById('calcBtn').click();document.getElementById('calcOut').textContent");
+            String answer=js(scenario,"window.agriNavigate('tools');document.getElementById('acreInput').value='-2';document.getElementById('nInput').value='48';document.getElementById('pInput').value='20';document.getElementById('calcBtn').click();document.getElementById('calcOut').textContent");
             assertTrue(answer,answer.contains("एकड़ 0 से बड़ा"));
             String english=js(scenario,"document.getElementById('langBtn').click();document.getElementById('calcOut').textContent");
             assertTrue(english,english.contains("Area must be above 0"));
