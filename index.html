@@ -51,6 +51,9 @@
         <button id="askBtn" class="primary" type="button" data-i18n="submit">सलाह लें →</button>
       </div>
       <p id="voiceStatus" class="muted small" role="status"></p>
+      <p class="small muted" data-i18n="voiceAuto">बोलकर सवाल पूछें, जवाब अपने आप सुनाई देगा।</p>
+      <label class="voice-option"><input id="enhancedVoice" type="checkbox" aria-describedby="enhancedVoiceHint"> <span data-i18n="enhancedVoice">बेहतर ऑनलाइन आवाज़ (वैकल्पिक)</span></label>
+      <p id="enhancedVoiceHint" class="small muted" data-i18n="enhancedVoiceHint">उपलब्ध होने पर बेहतर आवाज़ इस्तेमाल करें। जवाब का टेक्स्ट डिवाइस के स्पीच प्रदाता को भेजा जा सकता है। ऑफलाइन आवाज़ सामान्य विकल्प है।</p>
       <p class="prompt-heading" data-i18n="examples">लोकप्रिय सवाल</p>
       <div class="chips" aria-label="Example questions">
         <button type="button" class="chip" data-question="Gehu ko pehla pani kab dein?" data-i18n="chipWheat">🌾 गेहूं की सिंचाई</button>
@@ -69,6 +72,7 @@
           <button id="shareBtn" type="button" class="tool" data-i18n="share">↗ शेयर करें</button>
           <button id="saveAnswerBtn" type="button" class="tool" data-i18n="saveAnswer">＋ डायरी में रखें</button>
         </div>
+        <p id="speechStatus" class="small muted" role="status"></p>
         <p id="answerNotice" class="small muted" role="status"></p>
       </section>
     </section>

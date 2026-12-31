@@ -13,46 +13,128 @@
     put("agriDark",dark?"1":"0");
   };
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  let recognition=null,nativePending=false;
+  let recognition=null,nativePending=false,latest=null,speaking=false,speechSession=0;
   const bridge=window.AgriAndroid;
+  // Prime the browser voice list while the app loads.
+  try{window.speechSynthesis?.getVoices?.();}catch{}
+  const enhanced=$("enhancedVoice");
+  enhanced.checked=get("agriEnhancedVoice","0")==="1";
+  enhanced.onchange=()=>{put("agriEnhancedVoice",enhanced.checked?"1":"0");stopPlayback();};
+  const resetVoice=()=>{$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");};
+  function submitVoice(transcript){
+    if(typeof transcript!=="string"||$("question").readOnly)return;
+    const question=transcript.trim().slice(0,500);
+    if(!question)return;
+    $("question").value=question;
+    return ask({voice:true});
+  }
   window.agriNativeVoiceResult=transcript=>{
-    nativePending=false;
-    $("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");
-    if(typeof transcript==="string" && transcript && !$("question").readOnly) $("question").value=transcript.slice(0,500);
+    if(!nativePending)return;
+    nativePending=false;resetVoice();
+    return submitVoice(transcript);
   };
   $("voiceBtn").onclick=()=>{
+    if(nativePending||recognition||$("question").readOnly)return;
+    stopPlayback();
+    $("voiceStatus").textContent="";
     if(bridge && typeof bridge.recognize==="function"){
-      if(nativePending)return;
       nativePending=true;
       $("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");
-      try {bridge.recognize(window.agriLanguage?.()==="en"?"en-IN":"hi-IN");} catch {window.agriNativeVoiceResult("");alert("Voice input shuru nahi hua.");}
+      try {bridge.recognize(window.agriLanguage?.()==="en"?"en-IN":"hi-IN");}
+      catch {nativePending=false;resetVoice();$("voiceStatus").textContent=tr("voiceError","Voice input could not start.");}
       return;
     }
     if(!SR){$("voiceStatus").textContent=tr("voiceUnavailable","Is browser me voice input nahi hai. Chrome try karein.");return;}
-    if(recognition) return;
     const r=new SR();recognition=r;r.lang=window.agriLanguage?.()==="en"?"en-IN":"hi-IN";r.interimResults=false;
-    const reset=()=>{recognition=null;$("voiceBtn").textContent=tr("voice","🎤 Bol kar poochho");};
-    r.onresult=e=>{if(!$("question").readOnly)$("question").value=e.results[0][0].transcript.slice(0,500);};
-    r.onerror=()=>{reset();$("voiceStatus").textContent=tr("voiceError","Awaaz samajh nahi aayi, phir try karein.");};
-    r.onend=reset;
-    try {r.start();$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");} catch {reset();alert("Voice input shuru nahi hua.");}
+    let transcript="";
+    const reset=()=>{recognition=null;resetVoice();};
+    // Wait until recognition really ends; never submit interim or canceled speech.
+    r.onresult=e=>{
+      if(recognition!==r)return;
+      const finals=Array.from(e.results).filter(result=>result.isFinal!==false);
+      transcript=finals.map(result=>result[0]?.transcript||"").join(" ");
+    };
+    r.onerror=()=>{if(recognition!==r)return;reset();$("voiceStatus").textContent=tr("voiceError","Awaaz samajh nahi aayi, phir try karein.");};
+    r.onend=()=>{if(recognition!==r)return;reset();return submitVoice(transcript);};
+    try {r.start();$("voiceBtn").textContent=tr("listening","🎙️ Sun raha hun...");}
+    catch {reset();$("voiceStatus").textContent=tr("voiceError","Voice input could not start.");}
   };
-  let latest=null;
-  // Convert only numeric ranges in speech. Keep UI, diary, sharing and source text
-  // unchanged; do not rewrite dates, negative numbers or true minus signs (−).
+  // Convert only numeric ranges in speech. Keep the displayed/shared answer intact.
   const speechText=(text,language)=>text.replace(
     /(^|[^\p{L}\p{N}.,+\-–—−])([0-9०-९]+(?:[.,][0-9०-९]+)?)(?:[ \t]*[–—][ \t]*|-)([0-9०-९]+(?:[.,][0-9०-९]+)?)(?![\p{L}\p{N}]|[.,][0-9०-९]|[-–—−][0-9०-९])/gu,
     (_match,prefix,start,end)=>prefix+start+(language==="en-IN"?" to ":" से ")+end
   );
-  $("speakBtn").onclick=()=>{
-    if(!latest)return;
-    const speechLang=window.agriLanguage?.()==="en"&&(latest.result?.answerEn||latest.result?.kind==="online")&&!/\p{Script=Devanagari}/u.test(latest.answer)?"en-IN":"hi-IN";
-    const spoken=speechText(latest.answer,speechLang);
-    if(bridge && typeof bridge.speak==="function"){try{bridge.speak(spoken,speechLang);}catch{alert("Jawab sunane mein dikkat hui.");}return;}
-    if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){alert("Is browser me jawab sunne ki suvidha nahi hai.");return;}
-    const u=new SpeechSynthesisUtterance(spoken);u.lang=speechLang;u.rate=0.95;
-    speechSynthesis.cancel();speechSynthesis.speak(u);
+  function setSpeaking(value){
+    speaking=value;
+    $("speakBtn").textContent=value?tr("stopSpeech","⏹ Stop"):tr("speak","🔊 Listen");
+    $("speakBtn").setAttribute("aria-pressed",String(value));
+  }
+  function stopPlayback(){
+    speechSession++;
+    try{if(speaking&&bridge?.stopSpeaking)bridge.stopSpeaking();}catch{}
+    try{if(speaking&&window.speechSynthesis)window.speechSynthesis.cancel();}catch{}
+    setSpeaking(false);$("speechStatus").textContent="";
+  }
+  window.agriNativeSpeechState=(token,state)=>{
+    if(String(token)!==String(speechSession))return;
+    if(state==="fallback"){$("speechStatus").textContent=tr("speechFallback","Using the installed offline voice.");return;}
+    setSpeaking(false);
+    if(state==="error")$("speechStatus").textContent=tr("speechError","Speech unavailable. Install a voice in device speech settings.");
   };
+  function bestBrowserVoice(speechLang,online){
+    const lang=speechLang.toLowerCase();
+    const voices=(window.speechSynthesis.getVoices?.()||[]).filter(v=>
+      v.lang?.toLowerCase().split(/[-_]/)[0]===lang.split("-")[0]&&(online||v.localService===true));
+    const score=v=>(v.lang.toLowerCase().replace("_","-")===lang?100:0)+
+      (/natural|enhanced|premium|neural/i.test(v.name)?20:0)+
+      (online&&!v.localService?5:0)+(v.default?1:0);
+    return voices.sort((a,b)=>score(b)-score(a))[0];
+  }
+  function speakAnswer(answer){
+    if(!answer?.answer)return;
+    stopPlayback();
+    const speechLang=window.agriLanguage?.()==="en"&&(answer.result?.answerEn||answer.result?.kind==="online")&&!/\p{Script=Devanagari}/u.test(answer.answer)?"en-IN":"hi-IN";
+    const spoken=speechText(answer.answer,speechLang);
+    const token=String(speechSession);
+    const online=enhanced.checked===true;
+    if(bridge && typeof bridge.speak==="function"){
+      setSpeaking(true);
+      try{bridge.speak(spoken,speechLang,online,token);}
+      catch{window.agriNativeSpeechState(token,"error");}
+      return;
+    }
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){window.agriNativeSpeechState(token,"error");return;}
+    const useOnline=online&&window.navigator?.onLine!==false;
+    const voice=bestBrowserVoice(speechLang,useOnline);
+    if(!voice){window.agriNativeSpeechState(token,"error");return;}
+    const utterance=new SpeechSynthesisUtterance(spoken);
+    utterance.voice=voice;utterance.lang=speechLang;utterance.rate=0.91;utterance.pitch=1.0;
+    utterance.onend=()=>window.agriNativeSpeechState(token,"done");
+    utterance.onerror=()=>{
+      if(String(speechSession)!==token)return;
+      // If a chosen network voice fails, retry using an installed local voice.
+      const local=!voice.localService&&bestBrowserVoice(speechLang,false);
+      if(local){
+        $("speechStatus").textContent=tr("speechFallback","Using the installed offline voice.");
+        const fallback=new SpeechSynthesisUtterance(spoken);
+        fallback.voice=local;fallback.lang=speechLang;fallback.rate=0.91;fallback.pitch=1.0;
+        fallback.onend=()=>window.agriNativeSpeechState(token,"done");
+        fallback.onerror=()=>window.agriNativeSpeechState(token,"error");
+        window.speechSynthesis.speak(fallback);
+      }else window.agriNativeSpeechState(token,"error");
+    };
+    setSpeaking(true);
+    try{window.speechSynthesis.speak(utterance);}catch{window.agriNativeSpeechState(token,"error");}
+  }
+  $("speakBtn").onclick=()=>{if(speaking)stopPlayback();else speakAnswer(latest);};
+  document.addEventListener("agri:asking",event=>{
+    stopPlayback();
+    if(!event.detail.voice){
+      nativePending=false;
+      if(recognition){const active=recognition;recognition=null;try{active.abort();}catch{}}
+      resetVoice();
+    }
+  });
   $("shareBtn").onclick=()=>{
     if(!latest)return;
     const msg="🌾 Agri Dost salah\nSawal: "+latest.question+"\nJawab: "+latest.answer+"\nSource: "+latest.source+"\nhttps://anandkumar-edu.github.io/agri-dost/";
@@ -72,12 +154,13 @@
   renderHist();
   $("clearHistory").onclick=()=>{hist=[];put("agriHistory","[]");renderHist();};
   document.addEventListener("agri:answerLanguage",event=>{latest=event.detail;});
-  document.addEventListener("agri:language",()=>{renderHist();show();});
+  document.addEventListener("agri:language",()=>{renderHist();show();setSpeaking(speaking);});
   document.addEventListener("agri:answered",event=>{
     $("voiceStatus").textContent="";
     latest=event.detail;
     const q=latest.question;
     hist=[q,...hist.filter(x=>x!==q)].slice(0,20);put("agriHistory",JSON.stringify(hist));renderHist();
+    if(latest.voice===true)speakAnswer(latest);
   });
   const calcErrors={
     "Kheth aur mitti-test ke N aur P₂O₅ target bharein.":{hi:"खेत का आकार और मिट्टी जाँच के N व P₂O₅ लक्ष्य भरें।",en:"Enter field area and soil-test N and P₂O₅ targets."},

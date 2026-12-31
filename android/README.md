@@ -4,7 +4,7 @@ request internet or microphone access directly, and does not require a hosted
 web site to load the core Q&A. It delegates speech input to the device's speech
 recognizer (which may use its own online service), speech output to the device's
 Hindi or English TTS engine, and sharing to the Android share chooser (choose WhatsApp if
-installed). Diary export writes the complete JSON to a file chosen through the Android system document picker. Voice availability depends on the installed device services.
+installed). Diary export writes the complete JSON to a file chosen through the Android system document picker. Voice availability depends on the installed device services. V4.0.2 automatically submits completed voice questions and reads their answers. It selects the best installed local voice by language and quality, uses sentence pauses, and lets the user stop playback. Enhanced online voices are opt-in: answer text may be transmitted by the system speech provider, and a failed network synthesis retries with an installed offline voice. Voice quality and availability depend on the device.
 
 Build using JDK 17, Gradle 8.9 and Android SDK API 35:
 ```sh
