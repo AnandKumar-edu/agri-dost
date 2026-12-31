@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClientCompat() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 if (!isBundled(request.getUrl())) return blocked();
-                if ("/assets/media/drip-guide.mp4".equals(request.getUrl().getPath()) || "/assets/media/drip-guide.webm".equals(request.getUrl().getPath())) return bundledVideo(request);
+                if (isGuideVideo(request.getUrl().getPath())) return bundledVideo(request);
                 WebResourceResponse response = loader.shouldInterceptRequest(request.getUrl());
                 return response == null ? blocked() : response;
             }
@@ -145,10 +145,13 @@ public final class MainActivity extends Activity {
                 new ByteArrayInputStream(new byte[0]));
     }
     // Media seeking requests must work with the same bundled offline asset.
+    private static boolean isGuideVideo(String path) {
+        return path != null && path.matches("/assets/media/(wheat|rice|soil|drip|tomato|cover)-guide[.](mp4|webm)");
+    }
     private WebResourceResponse bundledVideo(WebResourceRequest request) {
         boolean webm = request.getUrl().getPath().endsWith(".webm");
         String mime = webm ? "video/webm" : "video/mp4";
-        try (InputStream input = getAssets().open(webm ? "media/drip-guide.webm" : "media/drip-guide.mp4");
+        try (InputStream input = getAssets().open(request.getUrl().getPath().substring("/assets/".length()));
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192]; int count;
             while ((count = input.read(buffer)) != -1) {

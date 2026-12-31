@@ -66,6 +66,21 @@ with sync_playwright() as p:
  assert 'soil test' in page.locator('#answerText').inner_text().lower()
  assert page.locator('#visualGuide').is_visible()
  assert page.evaluate("caches.match('./media/farm-4.webp').then(r=>!!r)")
+ assert page.locator('#watchVideo').is_visible()
+ page.locator('#watchVideo').click()
+ page.wait_for_function("['media/soil-guide.mp4','media/soil-guide.webm'].includes(document.getElementById('guideVideo').getAttribute('src'))")
+ page.wait_for_function("document.getElementById('guideVideo').readyState>=1")
+ assert page.locator('#guideVideo').evaluate('v=>v.duration')>=14
+ page.locator('#guideVideo').evaluate('v=>{v.currentTime=5.5}')
+ page.wait_for_function("document.getElementById('videoCaptionCount').textContent==='2 / 3'")
+ assert 'results' in page.locator('#videoCaptionTitle').inner_text().lower()
+ assert page.evaluate("fetch('./media/soil-guide.mp4',{headers:{Range:'bytes=0-99'}}).then(r=>r.status)") == 206
+ page.locator('#question').fill('Aloo ki buwai ka sahi samay kya hai?')
+ page.locator('#askBtn').click()
+ assert page.locator('#visualGuide').is_visible()
+ assert page.locator('#visualPhoto').evaluate("e=>e.classList.contains('tile-19')")
+ assert 'October' in page.locator('#visualStepText').inner_text()
+ assert not page.locator('#watchVideo').is_visible()
  page.locator('#question').fill('Drip irrigation ka fayda kya hai?')
  page.locator('#askBtn').click()
  assert page.locator('#visualVideo').is_visible()
@@ -73,7 +88,7 @@ with sync_playwright() as p:
  # The HTML details toggle event is asynchronous. Wait for the real player source.
  page.wait_for_function("['media/drip-guide.mp4','media/drip-guide.webm'].includes(document.getElementById('guideVideo').getAttribute('src'))")
  page.wait_for_function("document.getElementById('guideVideo').readyState>=1")
- assert page.locator('#guideVideo').evaluate('v=>v.duration')>=8
+ assert page.locator('#guideVideo').evaluate('v=>v.duration')>=14
  assert page.evaluate("fetch('./media/drip-guide.mp4',{headers:{Range:'bytes=0-99'}}).then(r=>r.status)") == 206
  assert 'offline' in page.locator('#connectionStatus').inner_text().lower()
  page.locator('#notesList li').first.locator('button').click()
@@ -104,6 +119,8 @@ with sync_playwright() as p:
  n.wait_for_function('window.spokenAnswer !== undefined')
  assert '21 से 25 दिन' in n.evaluate('window.spokenAnswer.text')
  assert '21–25 दिन' in n.locator('#answerText').inner_text()
+ assert n.locator('#visualGuide').is_visible()
+ assert n.locator('#watchVideo').is_visible()
  assert n.evaluate('window.spokenAnswer.enhanced') is False
  n.locator('#speakBtn').click()
  assert n.locator('#speakBtn').get_attribute('aria-pressed')=='false'

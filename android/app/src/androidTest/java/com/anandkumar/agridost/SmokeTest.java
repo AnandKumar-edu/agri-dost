@@ -59,6 +59,14 @@ public class SmokeTest {
                         Thread.sleep(200);
                     }
                     assertTrue("Bundled guide image failed to load",loaded);
+                    assertEquals("true",js(scenario,"!document.getElementById('watchVideo').hidden"));
+                    js(scenario,"window.guideRange=false;fetch('media/wheat-guide.mp4',{headers:{Range:'bytes=0-99'}}).then(r=>window.guideRange=r.status===206);true");
+                    boolean ranged=false;
+                    for(int j=0;j<20;j++){
+                        if("true".equals(js(scenario,"window.guideRange"))){ranged=true;break;}
+                        Thread.sleep(200);
+                    }
+                    assertTrue("Bundled wheat video range failed",ranged);
                     return;
                 }
                 Thread.sleep(250);

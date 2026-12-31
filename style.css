@@ -115,3 +115,34 @@ summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Question-matched visuals: direct jumps, contextual answer captions and synced video text. */
+.visual-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.visual-shortcuts button{border:1px solid var(--line);background:var(--panel);color:var(--brand);font-size:13px;font-weight:700;border-radius:9px;padding:8px 12px;min-height:44px}
+.visual-shortcuts button:hover{border-color:var(--brand);background:var(--soft)}
+#visualModeNote{margin:3px 0 7px!important;font-size:12px}
+.visual-guide,.visual-video{scroll-margin-top:8px}
+.video-caption{border:1px solid var(--line);background:var(--soft);padding:10px;border-radius:10px;margin:7px 0}
+.video-caption-head{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.video-caption p{font-size:14px;margin:5px 0 0;color:var(--text)}
+.tile-18{background-image:url("media/farm-18.webp")}
+.tile-19{background-image:url("media/farm-19.webp")}
+.tile-20{background-image:url("media/farm-20.webp")}
+.tile-21{background-image:url("media/farm-21.webp")}
+.tile-22{background-image:url("media/farm-22.webp")}
+.tile-23{background-image:url("media/farm-23.webp")}
+.tile-24{background-image:url("media/farm-24.webp")}
+.tile-25{background-image:url("media/farm-25.webp")}
+.tile-26{background-image:url("media/farm-26.webp")}
+.tile-27{background-image:url("media/farm-27.webp")}
+.tile-28{background-image:url("media/farm-28.webp")}
+.tile-29{background-image:url("media/farm-29.webp")}
+.tile-30{background-image:url("media/farm-30.webp")}
+.tile-31{background-image:url("media/farm-31.webp")}
+.tile-32{background-image:url("media/farm-32.webp")}
+.tile-33{background-image:url("media/farm-33.webp")}
+.tile-34{background-image:url("media/farm-34.webp")}
+.tile-35{background-image:url("media/farm-35.webp")}
+.tile-36{background-image:url("media/farm-36.webp")}
+.tile-37{background-image:url("media/farm-37.webp")}
+.tile-38{background-image:url("media/farm-38.webp")}

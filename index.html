@@ -54,6 +54,10 @@
       <section id="answerBox" class="answer" aria-live="polite" hidden>
         <div class="answer-head"><h3 data-i18n="answer">आपके सवाल का जवाब</h3><span id="answerKind" class="status-tag"></span></div>
         <p id="answerText"></p>
+        <div id="visualShortcuts" class="visual-shortcuts" hidden aria-label="Visual explanation">
+          <button type="button" id="seePictures" data-i18n="seePictures">▧ तस्वीरों में समझें</button>
+          <button type="button" id="watchVideo" data-i18n="watchVideo" hidden>▶ वीडियो देखें</button>
+        </div>
         <div class="row">
           <button id="speakBtn" type="button" class="tool" data-i18n="speak">🔊 सुनें</button>
           <button id="shareBtn" type="button" class="tool" data-i18n="share">↗ शेयर करें</button>
@@ -69,6 +73,7 @@
           <div class="visual-heading"><h4 id="visualTitle" data-i18n="visualTitle">तस्वीरों में समझें</h4><span id="visualCount" class="small muted" aria-live="polite"></span></div>
           <div id="visualPhoto" class="farm-photo guide-photo" role="img"></div>
           <div class="visual-caption"><strong id="visualStepTitle"></strong><p id="visualStepText"></p></div>
+          <p id="visualModeNote" class="small muted" hidden data-i18n="visualModeNote">स्थानीय उत्तर के शब्द; तस्वीर सामान्य उदाहरण है, सत्यापन नहीं।</p>
           <div id="visualControls" class="visual-controls">
             <button id="visualPrev" type="button" class="tool" data-i18n="visualPrev">‹ पिछला</button>
             <button id="visualPlay" type="button" class="tool" data-i18n="visualPlay">▶ चलाएँ</button>
@@ -77,8 +82,9 @@
           <p class="small muted visual-disclaimer" data-i18n="visualDisclaimer">चित्र समझाने के लिए बनाए गए हैं; ये आपके खेत की तस्वीरें या रोग की पहचान नहीं हैं।</p>
           <details id="visualVideo" class="visual-video" hidden>
             <summary data-i18n="videoTitle">▶ छोटा चित्र वीडियो</summary>
-            <video id="guideVideo" controls playsinline preload="none" aria-describedby="videoNote"></video>
-            <p id="videoNote" class="small muted" data-i18n="videoNote">बिना आवाज़ का चित्र वीडियो; पूरी जानकारी ऊपर दिए गए चरणों में है।</p>
+            <video id="guideVideo" controls playsinline preload="none" aria-describedby="videoNote videoCaptionText"></video>
+            <div id="videoCaption" class="video-caption"><div class="video-caption-head"><strong id="videoCaptionTitle"></strong><span id="videoCaptionCount" class="small muted"></span></div><p id="videoCaptionText"></p></div>
+            <p id="videoNote" class="small muted" data-i18n="videoNote">बिना आवाज़ का चित्रात्मक वीडियो। नीचे के कैप्शन तस्वीर के साथ बदलते हैं।</p>
           </details>
         </section>
       </section>
@@ -158,7 +164,7 @@
     <p class="about-note" id="modelStatus">परियोजना के अनुसार AutoScientist प्रशिक्षण पूरा हुआ है; तैनात मॉडल अभी सत्यापित नहीं है। यह डेमो स्थानीय जानकारी का उपयोग करता है।</p>
     <a class="source-link" href="https://github.com/AnandKumar-edu/agri-dost" target="_blank" rel="noopener noreferrer" data-i18n="repo">कोड, परीक्षण और कार्यान्वयन ↗</a>
   </section>
-  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V4.1.0 · Built with Adaption</div></footer>
+  <footer><p data-i18n="disclaimer">सामान्य कृषि जानकारी, व्यक्तिगत निदान या दवा की खुराक नहीं। क्षेत्र, किस्म, मौसम और मिट्टी जाँच के आधार पर KVK / कृषि अधिकारी से पुष्टि करें।</p><div>Agri Dost · V4.2.0 · Built with Adaption</div></footer>
 </main>
 <noscript>JavaScript is required for offline lookup and the farming tools.</noscript>
 <script src="api-config.js"></script><script src="data.js"></script><script src="qa-engine.js"></script><script src="app.js"></script><script src="features.js"></script><script src="workspace.js"></script><script src="visual-guides.js"></script><script src="visual-ui.js"></script>
