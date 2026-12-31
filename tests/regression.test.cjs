@@ -2,8 +2,8 @@ const test=require("node:test"),assert=require("node:assert/strict"),vm=require(
 const ROOT=path.resolve(__dirname,"..");
 const qa=require("../qa-engine.js"),data=require("../data.js");
 const lookup=q=>qa.lookup(q,data.rows,data.adaptedQuestions);
-test("all 83 authored and source-checked questions return the corresponding local answer",()=>{
-  assert.equal(data.rows.length,83);assert.equal(data.adaptedQuestions.length,300);
+test("all 92 authored and source-checked questions return the corresponding local answer",()=>{
+  assert.equal(data.rows.length,92);assert.equal(data.adaptedQuestions.length,300);
   for(const row of data.rows)assert.equal(lookup(row.question).answer,row.answer,row.question);
 });
 const expected=[

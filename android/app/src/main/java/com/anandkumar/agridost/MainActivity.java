@@ -3,6 +3,14 @@ package com.anandkumar.agridost;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.ClipData;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.media.ExifInterface;
+import androidx.core.content.FileProvider;
 import android.graphics.Insets;
 import android.graphics.Color;
 import android.net.Uri;
@@ -44,12 +52,18 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
-    private static final int VOICE = 41, EXPORT_DIARY = 42;
+    private static final int VOICE = 41, EXPORT_DIARY = 42, CROP_CAMERA = 43, CROP_GALLERY = 44;
+    private static final int MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+    private static final long MAX_PHOTO_PIXELS = 40_000_000L;
     private static final int MAX_DIARY_BYTES = 2_000_000;
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady, voicePending, exportPending;
     private SpeechJob speechJob;
+    private boolean photoPending;
+    private String photoToken;
+    private File captureFile;
+    private Uri captureUri;
     private long speechSerial;
     private static final class SpeechJob {
         final String token;
@@ -67,6 +81,10 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         if (state != null) exportPending = state.getBoolean("exportPending");
         if (!exportPending) pendingDiary().delete();
+        // A killed process cannot resume its WebView callback. Purge old private captures.
+        File captureDir = new File(getCacheDir(), "crop-captures");
+        File[] oldCaptures = captureDir.listFiles();
+        if (oldCaptures != null) for (File old : oldCaptures) old.delete();
         web = new WebView(this);
         web.setId(R.id.agri_webview);
         // Insets belong to the native parent, not WebView's internal scrolling content.
@@ -132,7 +150,8 @@ public final class MainActivity extends Activity {
         String host = uri.getHost();
         if (!"https".equals(uri.getScheme()) || host == null || uri.getUserInfo() != null || uri.getPort() != -1) return;
         if (!java.util.Arrays.asList("icar.gov.in", "soilhealth.dac.gov.in", "www.fao.org",
-                "extension.umn.edu", "www.nrcs.usda.gov", "github.com").contains(host)) return;
+                "extension.umn.edu", "apps.extension.umn.edu", "blog-crop-news.extension.umn.edu",
+                "www.knowledgebank.irri.org", "www.nrcs.usda.gov", "github.com").contains(host)) return;
         try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
         catch (ActivityNotFoundException e) { toast("No browser available."); }
     }
@@ -190,6 +209,7 @@ public final class MainActivity extends Activity {
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
     public final class AgriBridge {
+        @JavascriptInterface public void selectCropPhoto(boolean camera, String token) { runOnUiThread(() -> MainActivity.this.selectCropPhoto(camera, token)); }
         @JavascriptInterface public void recognize(String language) { runOnUiThread(() -> MainActivity.this.recognize(language)); }
         @JavascriptInterface public void speak(String text, String language, boolean enhanced, String token) {
             runOnUiThread(() -> MainActivity.this.speak(text, language, enhanced, token));
@@ -226,12 +246,150 @@ public final class MainActivity extends Activity {
             completeDiaryExport(result, data);
             return;
         }
+        if (request == CROP_CAMERA || request == CROP_GALLERY) {
+            completeCropPhoto(request, result, data);
+            return;
+        }
         if (request != VOICE) return;
         voicePending = false;
         ArrayList<String> results = result == RESULT_OK && data != null
                 ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
         finishVoice(results == null || results.isEmpty() ? "" : results.get(0));
     }
+    // Only user-selected images are read. No storage, camera, Internet or broad
+    // WebView content access permission is needed. A tiny preview is sent to JS.
+    static boolean supportedCropImage(String mime) {
+        return "image/jpeg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime);
+    }
+    static boolean validCropDimensions(int width, int height) {
+        return width > 0 && height > 0 && (long) width * height <= MAX_PHOTO_PIXELS;
+    }
+    private void selectCropPhoto(boolean camera, String token) {
+        if (token == null || !token.matches("[0-9]{1,16}")) return;
+        if (photoPending) { notifyCropPhoto(token, "", "scanBusy"); return; }
+        photoPending = true;
+        photoToken = token;
+        try {
+            Intent intent;
+            if (camera) {
+                File dir = new File(getCacheDir(), "crop-captures");
+                if (!dir.exists() && !dir.mkdirs()) throw new IOException("capture folder");
+                captureFile = File.createTempFile("crop-", ".jpg", dir);
+                captureUri = FileProvider.getUriForFile(this, getPackageName() + ".crop-photo", captureFile);
+                intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                intent.putExtra(MediaStore.EXTRA_OUTPUT, captureUri);
+                intent.setClipData(ClipData.newRawUri("Crop photo", captureUri));
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } else {
+                intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("image/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg","image/png","image/webp"});
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            startActivityForResult(intent, camera ? CROP_CAMERA : CROP_GALLERY);
+        } catch (IOException | ActivityNotFoundException | SecurityException | IllegalArgumentException e) {
+            clearCapture();
+            photoPending = false; photoToken = null;
+            notifyCropPhoto(token, "", "scanNativeUnavailable");
+        }
+    }
+    private void clearCapture() {
+        if (captureUri != null) {
+            try { revokeUriPermission(captureUri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
+            catch (RuntimeException ignored) {}
+        }
+        if (captureFile != null) captureFile.delete();
+        captureFile = null; captureUri = null;
+    }
+    private void completeCropPhoto(int request, int result, Intent data) {
+        if (!photoPending || photoToken == null) { clearCapture(); return; }
+        final String token = photoToken;
+        final Uri uri = request == CROP_CAMERA ? captureUri : (data == null ? null : data.getData());
+        if (result != RESULT_OK || uri == null || !"content".equals(uri.getScheme())) {
+            clearCapture(); photoPending = false; photoToken = null;
+            notifyCropPhoto(token, "", "scanCancelled"); return;
+        }
+        // A provider may not report a trustworthy size. Bound the stream ourselves.
+        new Thread(() -> {
+            String preview = "", error = "";
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                 ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                if (input == null || (request == CROP_GALLERY && !supportedCropImage(getContentResolver().getType(uri))))
+                    throw new IOException("unsupported image");
+                byte[] buffer = new byte[8192]; int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (bytes.size() + count > MAX_PHOTO_BYTES) throw new IOException("photo too large");
+                    bytes.write(buffer, 0, count);
+                }
+                byte[] raw = bytes.toByteArray();
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(raw, 0, raw.length, bounds);
+                if (!supportedCropImage(bounds.outMimeType) || !validCropDimensions(bounds.outWidth, bounds.outHeight)) {
+                    error = bounds.outWidth<=0||bounds.outHeight<=0||!supportedCropImage(bounds.outMimeType) ? "scanBadImage" : "scanTooLarge";
+                } else {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inSampleSize = 1;
+                    while (Math.max(bounds.outWidth,bounds.outHeight) / opts.inSampleSize > 1400) opts.inSampleSize *= 2;
+                    Bitmap image = BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+                    if (image == null) throw new IOException("decode");
+                    Bitmap rotated = image;
+                    try {
+                        if (Build.VERSION.SDK_INT >= 24 && "image/jpeg".equals(bounds.outMimeType)) {
+                            int orientation = new ExifInterface(new ByteArrayInputStream(raw))
+                                    .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                            Matrix matrix = new Matrix();
+                            switch (orientation) {
+                                case 2: matrix.setScale(-1,1); break;
+                                case 3: matrix.setRotate(180); break;
+                                case 4: matrix.setScale(1,-1); break;
+                                case 5: matrix.setRotate(90); matrix.postScale(-1,1); break;
+                                case 6: matrix.setRotate(90); break;
+                                case 7: matrix.setRotate(-90); matrix.postScale(-1,1); break;
+                                case 8: matrix.setRotate(-90); break;
+                            }
+                            if (!matrix.isIdentity()) rotated=Bitmap.createBitmap(image,0,0,image.getWidth(),image.getHeight(),matrix,true);
+                        }
+                    } catch (IOException | RuntimeException ignored) {}
+                    Bitmap scaled = rotated;
+                    try {
+                        float ratio = Math.min(1f,720f/Math.max(rotated.getWidth(),rotated.getHeight()));
+                        scaled = Bitmap.createScaledBitmap(rotated, Math.max(1,Math.round(rotated.getWidth()*ratio)), Math.max(1,Math.round(rotated.getHeight()*ratio)),true);
+                        ByteArrayOutputStream output = new ByteArrayOutputStream();
+                        // Cap the PNG preview well below Android's Binder transaction limit.
+                        // Resize further only if the photo is too complex to encode in 220 KiB.
+                        for (int attempt=0; attempt<10; attempt++) {
+                            output.reset();
+                            if (!scaled.compress(Bitmap.CompressFormat.PNG,100,output)) throw new IOException("encode");
+                            if (output.size()<=220*1024) break;
+                            Bitmap smaller=Bitmap.createScaledBitmap(scaled,Math.max(1,(int)(scaled.getWidth()*.75)),Math.max(1,(int)(scaled.getHeight()*.75)),true);
+                            if (scaled!=rotated && scaled!=smaller) scaled.recycle();
+                            scaled=smaller;
+                        }
+                        if(output.size()>220*1024)throw new IOException("preview too large");
+                        preview = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+                    } finally {
+                        if (scaled != rotated) scaled.recycle();
+                        if (rotated != image) rotated.recycle();
+                        image.recycle();
+                    }
+                }
+            } catch (IOException | RuntimeException e) { error = "scanBadFile"; }
+            catch (OutOfMemoryError e) { error = "scanTooLarge"; }
+            final String value = preview, status = error;
+            runOnUiThread(() -> {
+                clearCapture(); photoPending = false; photoToken = null;
+                notifyCropPhoto(token, value, status);
+            });
+        }, "AgriCropPhoto").start();
+    }
+    private void notifyCropPhoto(String token, String image, String error) {
+        if (web == null) return;
+        web.evaluateJavascript("window.agriNativePhotoResult && window.agriNativePhotoResult(" +
+                JSONObject.quote(token) + "," + JSONObject.quote(image) + "," + JSONObject.quote(error) + ")", null);
+    }
+
     private void finishVoice(String value) {
         if (web == null) return;
         String text = value == null ? "" : value.substring(0, Math.min(value.length(), 500));
@@ -399,6 +557,7 @@ public final class MainActivity extends Activity {
         catch (ActivityNotFoundException e) { toast("No sharing app is installed."); }
     }
     @Override protected void onDestroy() {
+        clearCapture(); photoPending = false; photoToken = null;
         if (tts != null) { stopSpeech(); tts.shutdown(); tts = null; }
         if (web != null) { web.removeJavascriptInterface("AgriAndroid"); web.stopLoading(); web.destroy(); web = null; }
         super.onDestroy();

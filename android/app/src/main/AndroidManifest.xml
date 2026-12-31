@@ -7,7 +7,12 @@
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:label="@string/app_name" android:icon="@drawable/ic_agri"
         android:theme="@style/Theme.AgriDost" android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.crop-photo"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/crop_photo_paths"/>
+        </provider>
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

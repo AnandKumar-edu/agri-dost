@@ -142,7 +142,16 @@
   "Mobile se mitti test report kaise dekhein?":[29,5],
   "Drip irrigation se paani ki bachat kaise karein?":[6,10,7],
   "Tomato mein blossom end rot kyun hota hai?":[11,7,5],
-  "Cover crops soil erosion ko kaise rokti hain?":[12,7,0]
+  "Cover crops soil erosion ko kaise rokti hain?":[12,7,0],
+  "Fasal ki bimari ki photo kaise lein?":[8],
+  "Dhan ke patte par bhure dhabbe kyun hain?":[3],
+  "Makka ke niche ke patte peele kyun hain?":[13],
+  "Gehu ke patte par narangi dhariyan kyun hain?":[8],
+  "Tamatar ke patte mud kyun rahe hain?":[11],
+  "Tamatar ka poudha murjha kyun raha hai?":[11],
+  "Aloo ke patte par bhure dhabbe kyun hain?":[19],
+  "Tamatar ke phal par safed dhabbe kyun hain?":[11],
+  "Makka ke patto me chhed kaise jaanchein?":[13]
  };
  const checkedVideoNames=new Map([[wheat,"wheat"],[rice,"rice"],[soil,"soil"],[drip,"drip"],[tomato,"tomato"],[cover,"cover"]]);
  function segments(text){
@@ -160,7 +169,7 @@
   // Only re-display the original matched answer; do not manufacture a procedure.
   // Diagnostic, chemical and veterinary answers remain one context-only card.
   const tokens=qa.tokens(result.matchedQuestion);
-  const sensitive=["disease","pest","deficiency","yellow","purple","spray","vaccine","treatment","weedicide","armyworm","blast","rot"]
+  const sensitive=result.contextOnly===true||["disease","pest","deficiency","yellow","purple","spray","vaccine","treatment","weedicide","armyworm","blast","rot"]
     .some(k=>tokens.has(k)) || /(?:dawa|weedicide|gulabi keeda|keeda|upchar|tika|dawai|beemari|bimari|phal sadna|patte peele)/i.test(result.matchedQuestion);
   const hi=result.answerHi||result.answer,en=result.answerEn||result.answer;
   const hp=sensitive?[hi]:segments(hi),ep=sensitive?[en]:segments(en);

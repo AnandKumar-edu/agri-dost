@@ -2,6 +2,17 @@ package com.anandkumar.agridost;
 import static org.junit.Assert.*;
 import android.webkit.WebView;
 import android.graphics.Insets;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.Uri;
+import androidx.core.content.FileProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.os.Build;
 import android.view.View;
 import android.view.WindowInsets;
@@ -36,7 +47,7 @@ public class SmokeTest {
     }
     private void ready(ActivityScenario<MainActivity> scenario) throws Exception {
         for(int i=0;i<60;i++){
-            if("true".equals(js(scenario,"typeof AgriQA==='object' && typeof AgriData==='object' && typeof window.agriLanguage==='function' && typeof window.agriNavigate==='function' && !!document.querySelector('#askBtn')")))return;
+            if("true".equals(js(scenario,"typeof AgriQA==='object' && typeof AgriData==='object' && typeof window.agriLanguage==='function' && typeof window.agriNavigate==='function' && typeof window.agriNativePhotoResult==='function' && !!document.querySelector('#askBtn')")))return;
             Thread.sleep(250);
         }
         fail("Bundled web assets did not load");
@@ -44,7 +55,7 @@ public class SmokeTest {
     @Test public void bundledQAndAAndBridge() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ready(scenario);
-            assertEquals("83",js(scenario,"AgriData.rows.length"));
+            assertEquals("92",js(scenario,"AgriData.rows.length"));
             assertEquals("300",js(scenario,"AgriData.adaptedQuestions.length"));
             assertEquals("true",js(scenario,"typeof AgriAndroid.recognize==='function' && typeof AgriAndroid.speak==='function' && typeof AgriAndroid.stopSpeaking==='function' && typeof AgriAndroid.share==='function' && typeof AgriAndroid.exportDiary==='function'"));
             js(scenario,"window.agriNavigate('ask');document.getElementById('question').value='गेहूं को पहला पानी कब देना चाहिए?';document.getElementById('askBtn').click();true");
@@ -115,6 +126,50 @@ public class SmokeTest {
         assertTrue(phrases.size() >= 2);
         assertEquals(text,String.join(" ",phrases));
         for(String phrase:phrases) assertTrue(phrase.length()<=32);
+    }
+    @Test public void offlineCropPhotoThroughNativeGallery() throws Exception {
+        Instrumentation instrumentation=InstrumentationRegistry.getInstrumentation();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            ready(scenario);
+            AtomicReference<File> fixture=new AtomicReference<>();
+            AtomicReference<Uri> uri=new AtomicReference<>();
+            scenario.onActivity(a->{
+                try{
+                    File dir=new File(a.getCacheDir(),"crop-captures");dir.mkdirs();
+                    File file=new File(dir,"test-crop.png");
+                    Bitmap bitmap=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+                    bitmap.eraseColor(Color.rgb(40,180,50));
+                    try(FileOutputStream out=new FileOutputStream(file)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
+                    bitmap.recycle();fixture.set(file);
+                    uri.set(FileProvider.getUriForFile(a,a.getPackageName()+".crop-photo",file));
+                }catch(Exception e){throw new AssertionError(e);}
+            });
+            Intent result=new Intent().setData(uri.get()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            IntentFilter pickerFilter=new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);
+            pickerFilter.addCategory(Intent.CATEGORY_OPENABLE);
+            pickerFilter.addDataType("image/*");
+            Instrumentation.ActivityMonitor monitor=instrumentation.addMonitor(
+                pickerFilter,new Instrumentation.ActivityResult(Activity.RESULT_OK,result),true);
+            try{
+                assertTrue(MainActivity.supportedCropImage("image/png"));
+                assertFalse(MainActivity.supportedCropImage("image/svg+xml"));
+                assertFalse(MainActivity.validCropDimensions(15000,15000));
+                js(scenario,"window.agriNavigate('scan');document.getElementById('scanGallery').click();true");
+                boolean loaded=false;
+                for(int i=0;i<60;i++){
+                    if("true".equals(js(scenario,"!document.getElementById('scanCanvas').hidden && !document.getElementById('scanPixels').hidden"))){loaded=true;break;}
+                    Thread.sleep(200);
+                }
+                assertTrue("Native crop photo preview did not load; picker hits="+monitor.getHits()+"; status="+js(scenario,"document.getElementById('scanStatus').textContent"),loaded);
+                assertTrue("Gallery intent not launched",monitor.getHits()>0);
+                assertTrue(js(scenario,"document.getElementById('scanColorBars').textContent").contains("100%"));
+                js(scenario,"document.getElementById('scanCrop').value='rice';document.getElementById('scanSymptom').value='brown';document.getElementById('scanCheck').click();true");
+                assertEquals("true",js(scenario,"!document.getElementById('scanResult').hidden"));
+                assertTrue(js(scenario,"document.getElementById('scanSource').textContent").contains("IRRI"));
+                js(scenario,"window.agriNavigate('home');window.agriNavigate('scan');true");
+                assertEquals("true",js(scenario,"document.getElementById('scanCanvas').hidden && document.getElementById('scanResult').hidden"));
+            }finally{instrumentation.removeMonitor(monitor);if(fixture.get()!=null)fixture.get().delete();}
+        }
     }
     @Test public void farmDashboardAndOfflineNavigation() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){

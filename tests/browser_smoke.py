@@ -1,5 +1,14 @@
 from playwright.sync_api import sync_playwright
-import json,os
+import json,os,struct,zlib,base64
+# Small real PNG fixture without external dependencies (green/yellow/brown/gray quadrants).
+def png_fixture():
+ def chunk(kind,data):
+  return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+ colors=[(40,175,50),(220,205,20),(125,65,25),(105,105,105)]
+ width=height=80
+ raw=b"".join(b"\x00"+bytes(c for x in range(width) for c in colors[(2 if y>=40 else 0)+(1 if x>=40 else 0)]) for y in range(height))
+ return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+fixture=png_fixture()
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,args=['--no-sandbox'],executable_path=os.getenv('CHROMIUM_PATH'))
  context=browser.new_context(viewport={"width":1440,"height":1000},accept_downloads=True)
@@ -107,6 +116,37 @@ with sync_playwright() as p:
  page.locator('#taskList').get_by_role('button',name='Mark done').click()
  assert 'Done' in page.locator('#taskList').inner_text()
  assert page.locator('#favoriteList li').get_by_role('button',name='Open answer').is_visible()
+ page.locator('#bottomNav [data-route=home]').click()
+ page.locator('#home [data-route=scan]').click()
+ assert page.locator('#scan').is_visible()
+ page.locator('#scanGallery').set_input_files({"name":"unsupported.svg","mimeType":"image/svg+xml","buffer":b"<svg/>"})
+ assert 'JPEG' in page.locator('#scanStatus').inner_text()
+ page.locator('#scanGallery').set_input_files({"name":"crop.png","mimeType":"image/png","buffer":fixture})
+ page.wait_for_selector('#scanCanvas',state='visible')
+ assert '25%' in page.locator('#scanColorBars').inner_text()
+ assert 'not a percentage' in page.locator('#scanPixels').inner_text()
+ page.locator('#scanCrop').select_option('maize')
+ page.locator('#scanSymptom').select_option('holes')
+ page.locator('#scanCheck').click()
+ assert 'fall armyworm' in page.locator('#scanAdvice').inner_text().lower()
+ assert 'FAO' in page.locator('#scanSource').inner_text()
+ assert 'not a diagnosis' in page.locator('#scanResult').inner_text()
+ page.locator('#scanOpenAnswer').click()
+ assert page.locator('#answerBox').is_visible()
+ assert 'fall armyworm' in page.locator('#answerText').inner_text().lower()
+ assert page.locator('#visualGuide').is_visible()
+ assert not page.locator('#watchVideo').is_visible()
+ page.locator('#ask [data-route=scan]').click()
+ assert not page.locator('#scanCanvas').is_visible()
+ assert not page.locator('#scanResult').is_visible()
+ page.locator('#scanCrop').select_option('other')
+ page.locator('#scanSymptom').select_option('brown')
+ page.locator('#scanCheck').click()
+ assert 'specific source-checked match is not available' in page.locator('#scanAdvice').inner_text()
+ page.locator('#scanDiary').click()
+ assert 'not a diagnosis' in page.locator('#noteText').input_value()
+ page.locator('#noteText').fill('')
+ page.locator('#bottomNav [data-route=field]').click()
  page.wait_for_selector('#notesList li')
  assert page.locator('#notesList li').count()==2
  page.locator('#bottomNav [data-route=ask]').click()
@@ -161,9 +201,19 @@ with sync_playwright() as p:
  assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
  m.locator('#bottomNav [data-route=home]').click()
  assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ m.set_viewport_size({"width":390,"height":844})
+ m.locator('#home [data-route=scan]').click()
+ m.locator('#scanGallery').set_input_files({"name":"crop.png","mimeType":"image/png","buffer":fixture})
+ m.wait_for_selector('#scanCanvas',state='visible')
+ m.locator('#scanCrop').select_option('rice')
+ m.locator('#scanSymptom').select_option('brown')
+ m.locator('#scanCheck').click()
+ assert 'IRRI' in m.locator('#scanSource').inner_text()
+ m.screenshot(path='agri-crop-mobile.png',full_page=True)
+ assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
  # Simulate the Android JS bridge; large diary exports must be complete JSON, not truncated share text.
  native=browser.new_context()
- native.add_init_script("""window.AgriAndroid={exportDiary:(content,name)=>window.exportedDiary={content,name},recognize:()=>{},speak:(text,language,enhanced,token)=>window.spokenAnswer={text,language,enhanced,token},stopSpeaking:()=>{}};
+ native.add_init_script("""window.AgriAndroid={exportDiary:(content,name)=>window.exportedDiary={content,name},recognize:()=>{},selectCropPhoto:(camera,token)=>window.requestedPhoto={camera,token},speak:(text,language,enhanced,token)=>window.spokenAnswer={text,language,enhanced,token},stopSpeaking:()=>{}};
  localStorage.setItem('agriFieldNotes',JSON.stringify(Array.from({length:100},(_,i)=>({id:String(i),crop:'Wheat',date:'2026-12-30',text:'Observation '.repeat(100)}))));""")
  n=native.new_page()
  n.goto('http://127.0.0.1:8765/index.html')
@@ -186,5 +236,16 @@ with sync_playwright() as p:
  assert n.locator('#speakBtn').get_attribute('aria-pressed')=='false'
  n.locator('#bottomNav [data-route=home]').click()
  assert n.locator('#home').is_visible()
+ n.locator('#home [data-route=scan]').click()
+ n.locator('#scanCamera').click()
+ requested=n.evaluate('window.requestedPhoto')
+ assert requested['camera'] is True
+ n.evaluate("(args)=>window.agriNativePhotoResult(...args)",["999","unused",""])
+ assert not n.locator('#scanCanvas').is_visible()
+ n.evaluate("(args)=>window.agriNativePhotoResult(...args)",[requested['token'],base64.b64encode(fixture).decode(),""])
+ n.wait_for_selector('#scanCanvas',state='visible')
+ assert '25%' in n.locator('#scanColorBars').inner_text()
+ n.locator('#scanRemove').click()
+ assert not n.locator('#scanCanvas').is_visible()
  print('PASS: offline reload, mobile layout, Hindi→English translation, 2 diary records, export, persistence, deletion, calculator, safety, unknown questions, sources, dark mode, no page errors.')
  browser.close()

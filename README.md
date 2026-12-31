@@ -7,7 +7,7 @@
 - Hindi-first / English interface, reviewed language variants for key demo answers, clear provenance and explicit abstention. Other answers remain in Hindi/Hinglish.
 - Installable browser PWA with a versioned offline app-shell cache; Android bundles local assets.
 - Private field diary, answer saving, export, history clearing, soil-test calculator, crop calendar, voice and share where supported. No account or telemetry.
-- 83 local Q&A; seven source-attributed entries including two drip variants. 300 separate training questions and 240 generated-only completions gated from direct advice.
+- 92 local Q&A; sixteen source-attributed entries including two drip variants. 300 separate training questions and 240 generated-only completions gated from direct advice.
 - 30 curated behavior cases plus regression, browser and Android tests. These are not independent accuracy or impact measurements.
 - Optional Adaption API integration remains server-side and unverified against the actual trained model.
 
@@ -220,3 +220,24 @@ not an inferred crop stage. Saved questions reopen their canonical local
 answers. Farmer-created dated tasks show pending/due counts in-app (no OS
 notifications). Profiles, tasks and bookmarks stay in browser/WebView storage;
 there is no account, cloud sync or automatic location/weather access.
+
+### Crop photo check and sourced symptom guidance (v5.0.0)
+
+Home and Ask link to an offline crop photo check. Capture a photo with the
+Android system camera or choose JPEG, PNG or WebP from the system gallery
+(max 12 MiB, 40 megapixels); browsers use standard file inputs. Android keeps
+only a bounded private preview in memory and deletes temporary camera capture
+files after processing or cancellation. The WebView remains offline with file
+and content access disabled; no photo upload, model call or photo persistence.
+The app measures whole-preview RGB color groups and exposure/contrast, not
+leaf area, disease probability, pest identity or plant health. A photo is
+optional for the separate crop/symptom selector: eight source-checked
+crop/symptom combinations and a general field-observation fallback.
+The new nine bilingual source-checked Q&A rows include exact Hindi/English
+aliases, original answer captions over context illustrations, and references
+to IRRI, FAO and University of Minnesota Extension. They do not give
+pesticide rates or claim diagnosis; local KVK confirmation is recommended.
+Previous six illustrated learning videos and visual/voice answers are retained.
+A validated trained image classifier, disease confidence and automatic
+treatment suggestions are not part of this release. Users can explicitly draft
+a text-only observation for the field diary.
