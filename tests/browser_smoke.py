@@ -70,7 +70,8 @@ with sync_playwright() as p:
  page.locator('#askBtn').click()
  assert page.locator('#visualVideo').is_visible()
  page.locator('#visualVideo summary').click()
- assert page.locator('#guideVideo').get_attribute('src') in ['media/drip-guide.mp4','media/drip-guide.webm']
+ # The HTML details toggle event is asynchronous. Wait for the real player source.
+ page.wait_for_function("['media/drip-guide.mp4','media/drip-guide.webm'].includes(document.getElementById('guideVideo').getAttribute('src'))")
  page.wait_for_function("document.getElementById('guideVideo').readyState>=1")
  assert page.locator('#guideVideo').evaluate('v=>v.duration')>=8
  assert page.evaluate("fetch('./media/drip-guide.mp4',{headers:{Range:'bytes=0-99'}}).then(r=>r.status)") == 206
